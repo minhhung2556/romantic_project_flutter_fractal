@@ -1,88 +1,95 @@
-# Flutter Fractal
+# Romantic Project - Flutter Fractal
 
-A Flutter package to create a Fractal Art with multiple drawing types such as Turtle Graphic and Mathematics. It will be useful for your awesome app.
-You can use this to create many of awesome artworks for your awesome apps. Such as: Loading indicator, Progressing indicator, Splash Screen, Button effects, ...
-
-More from [Romantic Developer](https://pub.dev/publishers/romanticdeveloper.com/packages)
+Create Fractal Art in Flutter with Turtle Graphics and mathematics. Use it to build loading indicators, progress indicators, splash screens, button effects and more.
 
 ![Demo](./demo.gif)
 
-### How to create your own art by using TurtleGraphicsPainter.
-#### Define how to draw.
+## Features
+
+- `TurtleGraphicsPainter`: a `CustomPainter` based on [Turtle graphics](https://en.wikipedia.org/wiki/Turtle_graphics). Move, turn (in degrees) and draw lines or points.
+- `TurtleGraphicsCollection`: ready-made arts as an extension of the painter: spiral, Lévy C curve, Dragon curve, Koch curve, Sierpiński triangle and two-branch L-system tree.
+- `ChakraLoadingIndicator` and `SlinkyLoadingIndicator`: animated loading indicators.
+- `RomanticColor`: rainbow color lists, random colors and hex helpers.
+- Math helpers: degree/radian conversion, `abs`, `factorial`.
+
+## Platform setup
+
+No platform setup is needed. The package is pure Dart/Flutter and runs on every platform Flutter supports.
+
+## Usage samples
+
+The `example` app shows both loading indicators and a custom art. These samples cover the rest of the API.
+
+### Draw your own art
+
 ```dart
 void _drawing(TurtleGraphicsPainter painter, Canvas canvas, Size size) {
-  // Start at any point.
+  // Start at the center, then turn 45 degrees to the right.
   painter.moveToPoint(size.center(Offset.zero));
-  // Start turning by an angle, or you can use method setAngle.
-  painter.turnRight(angle);
-  // Use painter to draw somethings. See TurtleGraphicsCollection. 
-  painter.drawSpiralByRadius(
-    alpha: alpha,
-    radius: spiralRadius,
-    count: circleCount,
-    deltaRadius: deltaSpiralRadius,
-    deltaAlpha: deltaAlpha,
-    drawDot: (canvas, size) {
-      // Draw a point.
-      painter.drawPoint(
-          canvas, Paint()..color = Colors.white, painter.currentPoint, 1);
-    },
+  painter.turnRight(45);
+
+  // Draw a line forward and move the current point to its end.
+  painter.drawLineForward(canvas, Paint()..color = Colors.white, 100);
+}
+
+CustomPaint(
+  size: const Size(200, 200),
+  painter: TurtleGraphicsPainter(onDrawing: _drawing),
+)
+```
+
+### Draw a famous curve
+
+```dart
+void _drawing(TurtleGraphicsPainter painter, Canvas canvas, Size size) {
+  painter.moveTo(40, size.height / 2);
+  painter.drawKochCurve(
+    a: 120,
+    N: 4,
+    alpha: 60,
     canvas: canvas,
     size: size,
-  );
-}
-
-@override
-Widget build(BuildContext context) {
-  return CustomPaint(
-    size: Size(w,h),
-    painter: TurtleGraphicsPainter(
-      onDrawing: _drawing,
-    ),
+    lineForward: (painter, canvas, size, a) =>
+        painter.drawLineForward(canvas, Paint()..color = Colors.cyan, a),
   );
 }
 ```
 
-#### Find more in the widgets folder.
-* ChakraLoadingIndicator
-* SlinkyLoadingIndicator
+## Customization
 
-### Development environment
+### ChakraLoadingIndicator
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `colorCount` | `int` | `30` | Number of colors in the rainbow color list. |
+| `colorAlphaValue` | `int` | `255` | Alpha value (0-255) of each color. |
+| `curve` | `Curve` | `Curves.elasticInOut` | Curve of the animation. |
+| `duration` | `Duration` | `Duration(seconds: 2)` | Duration of one animation cycle. |
+| `circleCount` | `int` | `30` | Number of circles drawn in the spiral. |
+| `circleRadius` | `double` | `40` | Radius of each circle. |
+| `spiralRadius` | `double` | `20` | Radius of the spiral. |
+| `deltaAlpha` | `double` | `0.1` | Angle increment applied to each step of the spiral. |
+| `deltaSpiralRadius` | `double` | `2` | Radius increment applied to each step of the spiral. |
+
+### SlinkyLoadingIndicator
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `colorCount` | `int` | `30` | Number of colors in the rainbow color list. |
+| `colorAlphaValue` | `int` | `255` | Alpha value (0-255) of each color. |
+| `curve` | `Curve` | `Curves.bounceIn` | Curve of the animation. |
+| `duration` | `Duration` | `Duration(seconds: 2)` | Duration of one animation cycle. |
+| `circleCount` | `int` | `30` | Number of circles drawn in the spiral. |
+| `circleRadius` | `double` | `40` | Radius of each circle. |
+| `spiralRadius` | `double` | `20` | Radius of the spiral. |
+| `startAngle` | `double` | `-180` | Angle in degrees where the drawing starts. |
+| `deltaAlpha` | `double` | `0.2` | Angle increment applied to each step of the spiral. |
+| `deltaSpiralRadius` | `double` | `1` | Radius increment applied to each step of the spiral. |
+
+## Development environment
 
 ```
-[✓] Flutter (Channel stable, 3.0.1, on macOS 12.3.1 21E258 darwin-x64, locale en-VN)
-    • Flutter version 3.0.1 at ~/fvm/versions/stable
-    • Upstream repository https://github.com/flutter/flutter.git
-    • Framework revision fb57da5f94 (5 days ago), 2022-05-19 15:50:29 -0700
-    • Engine revision caaafc5604
-    • Dart version 2.17.1
-    • DevTools version 2.12.2
-
-[✓] Android toolchain - develop for Android devices (Android SDK version 30.0.3)
-    • Android SDK at ~/Library/Android/sdk
-    • Platform android-31, build-tools 30.0.3
-    • ANDROID_HOME = ~/Library/Android/sdk
-    • ANDROID_SDK_ROOT = ~/Library/Android/sdk
-    • Java binary at: /Applications/Android Studio.app/Contents/jre/Contents/Home/bin/java
-    • Java version OpenJDK Runtime Environment (build 11.0.12+0-b1504.28-7817840)
-    • All Android licenses accepted.
-
-[✓] Xcode - develop for iOS and macOS (Xcode 13.3.1)
-    • Xcode at /Applications/Xcode.app/Contents/Developer
-    • CocoaPods version 1.11.3
-
-[✓] Chrome - develop for the web
-    • Chrome at /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
-
-[✓] Android Studio (version 2021.2)
-    • Android Studio at /Applications/Android Studio.app/Contents
-    • Flutter plugin can be installed from:
-      🔨 https://plugins.jetbrains.com/plugin/9212-flutter
-    • Dart plugin can be installed from:
-      🔨 https://plugins.jetbrains.com/plugin/6351-dart
-    • Java version OpenJDK Runtime Environment (build 11.0.12+0-b1504.28-7817840)
-
-[✓] VS Code (version 1.67.2)
-    • VS Code at /Applications/Visual Studio Code.app/Contents
-    • Flutter extension version 3.40.0
+Flutter 3.50.1 (channel stable), Dart 3.14.0
 ```
+
+Requires Flutter >= 3.47.0. This package uses [`material_ui`](https://pub.dev/packages/material_ui) instead of `package:flutter/material.dart`. If your app still imports `package:flutter/material.dart`, see the [migration guide](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui).
