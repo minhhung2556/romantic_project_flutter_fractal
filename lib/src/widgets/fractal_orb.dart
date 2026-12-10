@@ -234,11 +234,11 @@ class FractalOrbPainter extends CustomPainter {
   }
 
   void _branching(Canvas canvas, Offset c, double r, double t) {
-    final grow = 0.55 + 0.45 * math.sin(t * 1.2);
+    final grow = 0.75 + 0.25 * math.sin(t * 1.2);
     const arms = 6;
     for (var i = 0; i < arms; i++) {
       final a = 2 * math.pi * i / arms + t * 0.25;
-      _branch(canvas, c, a, r * 0.38 * grow, 3, i / arms, t, r);
+      _branch(canvas, c, a, r * 0.52 * grow, 3, i / arms, t, r);
     }
   }
 
@@ -288,7 +288,7 @@ class FractalOrbPainter extends CustomPainter {
   void _bloom(Canvas canvas, Offset c, double r, double t) {
     const n = 150;
     const k = 5;
-    final open = 0.6 + 0.4 * math.sin(t * 1.1);
+    final open = 0.78 + 0.22 * math.sin(t * 1.1);
     for (var i = 0; i < n; i++) {
       final theta = math.pi * i / n * 2;
       final d = r * 0.9 * open * math.cos(k * theta);
