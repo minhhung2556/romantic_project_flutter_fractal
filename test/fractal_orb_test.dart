@@ -1,5 +1,8 @@
 import 'package:flutter_fractal/flutter_fractal.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 
 Widget _wrap(Widget child, {bool disableAnimations = false}) => MaterialApp(
@@ -75,33 +78,52 @@ void main() {
     testWidgets('default semantic label describes the state', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
-        _wrap(const FractalOrb(state: FractalOrbState.bloom)),
+        _wrap(const FractalOrb(state: FractalOrbState.composing)),
       );
-      expect(find.bySemanticsLabel('Generating'), findsOneWidget);
+      expect(find.bySemanticsLabel('Composing'), findsOneWidget);
       handle.dispose();
     });
   });
 
   group('FractalOrbPainter', () {
+    for (final state in FractalOrbState.values) {
+      for (final rainbow in [false, true]) {
+        test('paints $state at several phases (rainbow: $rainbow)', () {
+          final phase = ValueNotifier<double>(0);
+          final painter = FractalOrbPainter(
+            state: state,
+            phase: phase,
+            rainbow: rainbow,
+          );
+          for (final t in [0.0, 0.7, 2.3, 9.1, 40.0]) {
+            phase.value = t;
+            final recorder = PictureRecorder();
+            painter.paint(Canvas(recorder), const Size.square(64));
+            recorder.endRecording().dispose();
+          }
+        });
+      }
+    }
+
     test('repaints only when its inputs change', () {
       final phase = ValueNotifier<double>(0);
-      final a = FractalOrbPainter(state: FractalOrbState.spiral, phase: phase);
+      final a = FractalOrbPainter(state: FractalOrbState.working, phase: phase);
       expect(
         a.shouldRepaint(
-          FractalOrbPainter(state: FractalOrbState.spiral, phase: phase),
+          FractalOrbPainter(state: FractalOrbState.working, phase: phase),
         ),
         isFalse,
       );
       expect(
         a.shouldRepaint(
-          FractalOrbPainter(state: FractalOrbState.bloom, phase: phase),
+          FractalOrbPainter(state: FractalOrbState.composing, phase: phase),
         ),
         isTrue,
       );
       expect(
         a.shouldRepaint(
           FractalOrbPainter(
-            state: FractalOrbState.spiral,
+            state: FractalOrbState.working,
             phase: phase,
             color: Colors.red,
           ),
