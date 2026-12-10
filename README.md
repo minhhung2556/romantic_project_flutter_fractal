@@ -8,6 +8,7 @@ Create Fractal Art in Flutter with Turtle Graphics and mathematics. Use it to bu
 
 - `TurtleGraphicsPainter`: a `CustomPainter` based on [Turtle graphics](https://en.wikipedia.org/wiki/Turtle_graphics). Move, turn (in degrees) and draw lines or points.
 - `TurtleGraphicsCollection`: ready-made arts as an extension of the painter: spiral, Lévy C curve, Dragon curve, Koch curve, Sierpiński triangle and two-branch L-system tree.
+- `FractalOrb`: a small animated dotted 3D orb with nine states (working, searching, solving, listening, connecting, weaving, composing, breathing, shaping), for loading and "thinking" states of AI or agent interfaces. Supports a custom color or a rainbow palette.
 - `ChakraLoadingIndicator` and `SlinkyLoadingIndicator`: animated loading indicators.
 - `RomanticColor`: rainbow color lists, random colors and hex helpers.
 - Math helpers: degree/radian conversion, `abs`, `factorial`.
@@ -18,7 +19,17 @@ No platform setup is needed. The package is pure Dart/Flutter and runs on every 
 
 ## Usage samples
 
-The `example` app shows both loading indicators and a custom art. These samples cover the rest of the API.
+The `example` app shows a `FractalOrb` gallery, both loading indicators and a custom art. These samples cover the rest of the API.
+
+### Show a thinking orb
+
+```dart
+const FractalOrb(
+  state: FractalOrbState.composing,
+  size: 64,
+  semanticLabel: 'Generating the answer',
+)
+```
 
 ### Draw your own art
 
@@ -56,6 +67,20 @@ void _drawing(TurtleGraphicsPainter painter, Canvas canvas, Size size) {
 ```
 
 ## Customization
+
+### FractalOrb
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `state` | `FractalOrbState` | `FractalOrbState.working` | Animation to show: `working`, `searching`, `solving`, `listening`, `connecting`, `weaving`, `composing`, `breathing` or `shaping`. |
+| `size` | `double` | `64` | Width and height of the orb. |
+| `color` | `Color?` | `null` | A single ink color for the whole orb. When `null`, a neutral color that follows the theme brightness is used. |
+| `rainbow` | `bool` | `false` | Paint the orb with a rainbow palette. Takes precedence over `color`. |
+| `speed` | `double` | `1` | Multiplies the speed of the animation. |
+| `paused` | `bool` | `false` | Freezes the current frame when `true`. |
+| `semanticLabel` | `String?` | `null` | Accessibility label. Defaults to a label that describes `state`. |
+
+The orb shows a static frame when the platform asks to disable animations.
 
 ### ChakraLoadingIndicator
 

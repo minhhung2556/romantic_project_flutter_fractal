@@ -21,8 +21,27 @@ class ExampleApp extends StatelessWidget {
   }
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  // (color, rainbow). The first entry uses the theme ink.
+  static const _palette = <(Color?, bool)>[
+    (null, false),
+    (Color(0xFF8B5CF6), false),
+    (Color(0xFF38BDF8), false),
+    (Color(0xFF34D399), false),
+    (Color(0xFFF59E0B), false),
+    (null, true),
+  ];
+
+  double _speed = 1;
+  bool _paused = false;
+  int _selected = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -42,19 +61,154 @@ class HomePage extends StatelessWidget {
           ),
         ),
       ),
-      body: const SingleChildScrollView(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 24,
           children: [
-            _Label('ChakraLoadingIndicator'),
-            Center(child: ChakraLoadingIndicator()),
-            _Label('SlinkyLoadingIndicator'),
-            Center(child: SlinkyLoadingIndicator()),
-            _Label('TurtleGraphicsPainter'),
-            Center(child: _CustomArt()),
+            const _Label('FractalOrb'),
+            _controls(),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final state in FractalOrbState.values)
+                  _OrbCard(
+                    state: state,
+                    color: _palette[_selected].$1,
+                    rainbow: _palette[_selected].$2,
+                    speed: _speed,
+                    paused: _paused,
+                  ),
+              ],
+            ),
+            const _Label('ChakraLoadingIndicator'),
+            const Center(child: ChakraLoadingIndicator()),
+            const _Label('SlinkyLoadingIndicator'),
+            const Center(child: SlinkyLoadingIndicator()),
+            const _Label('TurtleGraphicsPainter'),
+            const Center(child: _CustomArt()),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _controls() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            IconButton(
+              color: Colors.white,
+              icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
+              onPressed: () => setState(() => _paused = !_paused),
+            ),
+            Expanded(
+              child: Slider(
+                value: _speed,
+                min: 0.25,
+                max: 3,
+                divisions: 11,
+                label: '${_speed.toStringAsFixed(2)}x',
+                onChanged: (v) => setState(() => _speed = v),
+              ),
+            ),
+            Text(
+              '${_speed.toStringAsFixed(2)}x',
+              style: const TextStyle(color: Colors.white70),
+            ),
+            const SizedBox(width: 16),
+          ],
+        ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 12,
+          children: [
+            for (final (i, entry) in _palette.indexed)
+              GestureDetector(
+                onTap: () => setState(() => _selected = i),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: _selected == i ? 28 : 24,
+                  height: _selected == i ? 28 : 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: entry.$2 ? null : entry.$1 ?? Colors.white,
+                    gradient: entry.$2
+                        ? SweepGradient(
+                            colors: RomanticColor.rainbowColorList(12),
+                          )
+                        : null,
+                    border: Border.all(
+                      color: _selected == i ? Colors.white : Colors.white24,
+                      width: 2,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _OrbCard extends StatelessWidget {
+  const _OrbCard({
+    required this.state,
+    required this.color,
+    required this.rainbow,
+    required this.speed,
+    required this.paused,
+  });
+
+  final FractalOrbState state;
+  final Color? color;
+  final bool rainbow;
+  final double speed;
+  final bool paused;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 160,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF09090B),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF27272A)),
+      ),
+      child: Column(
+        spacing: 12,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              FractalOrb(
+                state: state,
+                color: color,
+                rainbow: rainbow,
+                speed: speed,
+                paused: paused,
+              ),
+              FractalOrb(
+                state: state,
+                size: 20,
+                color: color,
+                rainbow: rainbow,
+                speed: speed,
+                paused: paused,
+              ),
+            ],
+          ),
+          Text(
+            state.name,
+            style: const TextStyle(color: Colors.white54, fontSize: 12),
+          ),
+        ],
       ),
     );
   }

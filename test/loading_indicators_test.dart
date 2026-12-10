@@ -2,8 +2,9 @@ import 'package:flutter_fractal/flutter_fractal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Widget _wrap(Widget child) =>
-    MaterialApp(home: Scaffold(body: Center(child: child)));
+Widget _wrap(Widget child) => MaterialApp(
+  home: Scaffold(body: Center(child: child)),
+);
 
 CustomPaint _paint(WidgetTester tester, Type indicator) => tester.widget(
   find.descendant(
@@ -75,11 +76,17 @@ void main() {
         ),
       ),
     );
-    expect(_paint(tester, ChakraLoadingIndicator).size, const Size.fromRadius(15));
+    expect(
+      _paint(tester, ChakraLoadingIndicator).size,
+      const Size.fromRadius(15),
+    );
 
     await tester.pumpWidget(
       _wrap(const SlinkyLoadingIndicator(circleRadius: 12, spiralRadius: 8)),
     );
-    expect(_paint(tester, SlinkyLoadingIndicator).size, const Size.fromRadius(20));
+    expect(
+      _paint(tester, SlinkyLoadingIndicator).size,
+      const Size.fromRadius(20),
+    );
   });
 }

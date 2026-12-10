@@ -122,15 +122,34 @@ void main() {
       }
 
       final canvas = _canvas();
-      _painter().drawCCurve(a: 50, N: 4, canvas: canvas, size: size, lineForward: line);
+      _painter().drawCCurve(
+        a: 50,
+        N: 4,
+        canvas: canvas,
+        size: size,
+        lineForward: line,
+      );
       expect(segments, 8);
 
       segments = 0;
-      _painter().drawDragonCurve(a: 50, N: 4, canvas: canvas, size: size, lineForward: line);
+      _painter().drawDragonCurve(
+        a: 50,
+        N: 4,
+        canvas: canvas,
+        size: size,
+        lineForward: line,
+      );
       expect(segments, greaterThan(0));
 
       segments = 0;
-      _painter().drawKochCurve(a: 60, N: 3, alpha: 60, canvas: canvas, size: size, lineForward: line);
+      _painter().drawKochCurve(
+        a: 60,
+        N: 3,
+        alpha: 60,
+        canvas: canvas,
+        size: size,
+        lineForward: line,
+      );
       expect(segments, greaterThan(0));
 
       segments = 0;
@@ -146,7 +165,11 @@ void main() {
       expect(segments, greaterThan(0));
 
       segments = 0;
-      _painter().drawTree2Branches(canvas: canvas, size: size, lineForward: line);
+      _painter().drawTree2Branches(
+        canvas: canvas,
+        size: size,
+        lineForward: line,
+      );
       expect(segments, greaterThan(0));
     });
   });
