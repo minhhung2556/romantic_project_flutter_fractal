@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../utils/index.dart';
 
@@ -9,8 +9,9 @@ part 'turtle_graphic_collection.dart';
 /// [TurtleGraphicsPainter] is a [CustomPainter]. It helps in drawing some fractal art to create some romantic UI for your awesome applications.
 /// It's based on Turtle Graphic, [Wikipedia](https://en.wikipedia.org/wiki/Turtle_graphics).
 class TurtleGraphicsPainter extends CustomPainter {
-  final Function(TurtleGraphicsPainter painter, Canvas canvas, Size size)
-      onDrawing;
+  /// Draws the art on the given [canvas] using [painter].
+  final void Function(TurtleGraphicsPainter painter, Canvas canvas, Size size)
+  onDrawing;
 
   var _currentAngle = 0.0;
   var _currentPoint = Offset.zero;
@@ -20,10 +21,10 @@ class TurtleGraphicsPainter extends CustomPainter {
   TurtleGraphicsPainter({required this.onDrawing});
 
   /// Get current angle.
-  get currentAngle => _currentAngle;
+  double get currentAngle => _currentAngle;
 
   /// Get current point.
-  get currentPoint => _currentPoint;
+  Offset get currentPoint => _currentPoint;
 
   /// Move the [currentPoint] to a point [x],[y]
   void moveTo(double x, double y) {
