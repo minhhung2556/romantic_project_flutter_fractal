@@ -28,28 +28,33 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        flexibleSpace: DecoratedBox(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: RomanticColor.rainbowColorList(20),
             ),
           ),
+          child: AppBar(
+            backgroundColor: Colors.transparent,
+            title: const Text('Flutter Fractal'),
+          ),
         ),
-        title: const Text('Flutter Fractal'),
       ),
-      body: const Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _Label('ChakraLoadingIndicator'),
-          Center(child: ChakraLoadingIndicator()),
-          _Label('SlinkyLoadingIndicator'),
-          Center(child: SlinkyLoadingIndicator()),
-          _Label('TurtleGraphicsPainter'),
-          Center(child: _CustomArt()),
-        ],
+      body: const SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 24,
+          children: [
+            _Label('ChakraLoadingIndicator'),
+            Center(child: ChakraLoadingIndicator()),
+            _Label('SlinkyLoadingIndicator'),
+            Center(child: SlinkyLoadingIndicator()),
+            _Label('TurtleGraphicsPainter'),
+            Center(child: _CustomArt()),
+          ],
+        ),
       ),
     );
   }
