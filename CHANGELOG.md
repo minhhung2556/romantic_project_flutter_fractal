@@ -1,3 +1,15 @@
+## [3.0.0] - 10/12/2026
+
+* [Breaking changes] Migrate to `material_ui`. Requires Flutter >=3.47.0 and Dart ^3.13.0.
+* [Breaking changes] `TurtleGraphicsPainter.onDrawing` is now typed as `void Function(TurtleGraphicsPainter, Canvas, Size)`. `currentAngle` returns `double` and `currentPoint` returns `Offset`.
+* `RomanticColor.fromHex` no longer prints errors; it returns `Colors.transparent` for invalid input.
+* Fix `RomanticColor.rainbowColorList` for alpha values below 16.
+* Replace deprecated `Color` channel getters in `RomanticColor.toHex`.
+* Add documentation for the public API of the loading indicators.
+* Add unit and widget tests.
+* Example: new example app with a custom art, standardized Android/iOS/web projects, upgraded Gradle 9.5.0, AGP 9.3.1 and Kotlin 2.4.20.
+* Rewrite the README.
+
 ## [2.0.0] - 03/06/2022
 
 * [Breaking changes] New implementation for Turtle Graphics.

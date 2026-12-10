@@ -18,10 +18,11 @@ double toDegree(double radian) => radian * kRadToDeg;
 /// calculate factorial of [x]
 double factorial(double x) {
   if (x < 3) {
-    if (x < 2)
+    if (x < 2) {
       return 1;
-    else
+    } else {
       return 2;
+    }
   } else {
     double res = 1;
     for (double i = 2; i <= x; i++) {
@@ -48,7 +49,7 @@ double atan2(double x, double y) {
   double num = bxyA + y * y;
   double atan1Q = num / (x * x + bxyA + num);
 
-// Translate it to the proper quadrant
+  // Translate it to the proper quadrant
   int uatan2Q = (uxS ^ uyS) | atan1Q.round();
   return q + uatan2Q.toDouble();
 }

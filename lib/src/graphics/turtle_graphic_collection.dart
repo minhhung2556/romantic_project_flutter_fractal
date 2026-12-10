@@ -11,9 +11,9 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
     required Canvas canvas,
     required Size size,
     required double alpha,
-    double deltaAlpha: 0,
+    double deltaAlpha = 0,
     required double radius,
-    double deltaRadius: 0,
+    double deltaRadius = 0,
     required int count,
     required Function(Canvas canvas, Size size) drawDot,
   }) {
@@ -33,12 +33,16 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
   /// Add a Lévy C curve. See [Wikipedia](https://en.wikipedia.org/wiki/L%C3%A9vy_C_curve)
   void drawCCurve({
     required double a,
-    int N: 4,
+    int N = 4,
     required Canvas canvas,
     required Size size,
     required Function(
-            TurtleGraphicsPainter painter, Canvas canvas, Size size, double a)
-        lineForward,
+      TurtleGraphicsPainter painter,
+      Canvas canvas,
+      Size size,
+      double a,
+    )
+    lineForward,
   }) {
     double aV2_2 = a * (math.sqrt(2) / 2);
     if (N > 1) {
@@ -66,13 +70,17 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
   /// Add a Dragon curve. See [Wikipedia](https://en.wikipedia.org/wiki/Dragon_curve)
   void drawDragonCurve({
     required double a,
-    int N: 5,
-    double dir: 1,
+    int N = 5,
+    double dir = 1,
     required Canvas canvas,
     required Size size,
     required Function(
-            TurtleGraphicsPainter painter, Canvas canvas, Size size, double a)
-        lineForward,
+      TurtleGraphicsPainter painter,
+      Canvas canvas,
+      Size size,
+      double a,
+    )
+    lineForward,
   }) {
     double aV2_2 = a * (math.sqrt(2) / 2);
     if (N > 1) {
@@ -103,13 +111,17 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
   /// Add a Koch snowflake curve. See [Wikipedia](https://en.wikipedia.org/wiki/Koch_snowflake)
   void drawKochCurve({
     required double a,
-    int N: 4,
+    int N = 4,
     required double alpha,
     required Canvas canvas,
     required Size size,
     required Function(
-            TurtleGraphicsPainter painter, Canvas canvas, Size size, double a)
-        lineForward,
+      TurtleGraphicsPainter painter,
+      Canvas canvas,
+      Size size,
+      double a,
+    )
+    lineForward,
   }) {
     assert(alpha <= 60 && alpha >= -60);
     if (N > 1) {
@@ -159,12 +171,16 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
     required Offset p,
     required double a,
     required double theta,
-    int N: 4,
+    int N = 4,
     required Canvas canvas,
     required Size size,
     required Function(
-            TurtleGraphicsPainter painter, Canvas canvas, Size size, double a)
-        lineForward,
+      TurtleGraphicsPainter painter,
+      Canvas canvas,
+      Size size,
+      double a,
+    )
+    lineForward,
   }) {
     if (N > 1) {
       a /= 2;
@@ -178,8 +194,10 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
         size: size,
         lineForward: lineForward,
       );
-      var p2 = Offset(p.dx + (a * math.cos(math.pi / 3 + alpha)),
-          p.dy - (a * math.sin(math.pi / 3 + alpha)));
+      var p2 = Offset(
+        p.dx + (a * math.cos(math.pi / 3 + alpha)),
+        p.dy - (a * math.sin(math.pi / 3 + alpha)),
+      );
       drawSierpinskiTriangle(
         p: p2,
         a: a,
@@ -189,8 +207,10 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
         size: size,
         lineForward: lineForward,
       );
-      var p3 =
-          Offset(p.dx + (a * math.cos(alpha)), p.dy - (a * math.sin(alpha)));
+      var p3 = Offset(
+        p.dx + (a * math.cos(alpha)),
+        p.dy - (a * math.sin(alpha)),
+      );
       drawSierpinskiTriangle(
         p: p3,
         a: a,
@@ -214,19 +234,23 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
 
   /// Add a L-system trees. See [Wikipedia](https://en.wikipedia.org/wiki/L-system)
   void drawTree2Branches({
-    double a: 20.0,
-    double deltaA1: 1,
-    double deltaA2: 1,
-    int N: 7,
-    double alpha1: 12,
-    double deltaAlpha1: 1,
-    double alpha2: 36,
-    double deltaAlpha2: -12,
+    double a = 20.0,
+    double deltaA1 = 1,
+    double deltaA2 = 1,
+    int N = 7,
+    double alpha1 = 12,
+    double deltaAlpha1 = 1,
+    double alpha2 = 36,
+    double deltaAlpha2 = -12,
     required Canvas canvas,
     required Size size,
     required Function(
-            TurtleGraphicsPainter painter, Canvas canvas, Size size, double a)
-        lineForward,
+      TurtleGraphicsPainter painter,
+      Canvas canvas,
+      Size size,
+      double a,
+    )
+    lineForward,
   }) {
     if (N > 1) {
       lineForward(this, canvas, size, a);
