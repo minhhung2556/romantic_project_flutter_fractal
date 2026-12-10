@@ -1,74 +1,107 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_fractal/flutter_fractal.dart';
+import 'package:material_ui/material_ui.dart';
 
-void main() => runApp(MyApp());
+void main() => runApp(const ExampleApp());
 
-class MyApp extends StatefulWidget {
-  @override
-  _MyAppState createState() => _MyAppState();
-}
+class ExampleApp extends StatelessWidget {
+  const ExampleApp({super.key});
 
-class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Romantic Developer',
+      title: 'Flutter Fractal',
       theme: ThemeData(
-        primarySwatch: Colors.deepPurple,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.deepPurple,
+          brightness: Brightness.dark,
+        ),
       ),
-      home: HomePage(),
+      home: const HomePage(),
     );
   }
 }
 
-class HomePage extends StatefulWidget {
-  @override
-  _HomePageState createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-  bool isLoading = true;
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      appBar: PreferredSize(
-        preferredSize: Size.fromHeight(kToolbarHeight),
-        child: Container(
+      appBar: AppBar(
+        flexibleSpace: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: RomanticColor.rainbowColorList(20),
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
             ),
           ),
-          child: AppBar(
-            backgroundColor: Colors.transparent,
-            title: Text('Romantic Developer'),
-          ),
         ),
+        title: const Text('Flutter Fractal'),
       ),
-      body: Column(
+      body: const Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          Center(
-            child: Text(
-              '$ChakraLoadingIndicator',
-              style: TextStyle(color: Colors.white, fontSize: 24),
-            ),
-          ),
-          ChakraLoadingIndicator(),
-          Center(
-            child: Text(
-              '$SlinkyLoadingIndicator',
-              style: TextStyle(color: Colors.white, fontSize: 24),
-            ),
-          ),
-          SlinkyLoadingIndicator(),
+          _Label('ChakraLoadingIndicator'),
+          Center(child: ChakraLoadingIndicator()),
+          _Label('SlinkyLoadingIndicator'),
+          Center(child: SlinkyLoadingIndicator()),
+          _Label('TurtleGraphicsPainter'),
+          Center(child: _CustomArt()),
         ],
       ),
+    );
+  }
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Text(
+        text,
+        style: const TextStyle(color: Colors.white, fontSize: 20),
+      ),
+    );
+  }
+}
+
+/// A custom art drawn with [TurtleGraphicsPainter].
+class _CustomArt extends StatelessWidget {
+  const _CustomArt();
+
+  void _drawing(TurtleGraphicsPainter painter, Canvas canvas, Size size) {
+    final colors = RomanticColor.rainbowColorList(36);
+    var i = 0;
+    painter.moveToPoint(size.center(Offset.zero));
+    painter.drawSpiralByRadius(
+      alpha: 10,
+      radius: 4,
+      count: 36,
+      deltaRadius: 1.2,
+      deltaAlpha: 0.5,
+      drawDot: (canvas, size) {
+        painter.drawPoint(
+          canvas,
+          Paint()..color = colors[i++ % colors.length],
+          painter.currentPoint,
+          3,
+        );
+      },
+      canvas: canvas,
+      size: size,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size.square(120),
+      painter: TurtleGraphicsPainter(onDrawing: _drawing),
     );
   }
 }
