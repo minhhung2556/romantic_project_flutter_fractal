@@ -1,6 +1,6 @@
 ## [3.1.0] - 10/12/2026
 
-* Add `FractalOrb`, an animated orb with six states (`FractalOrbState`), `size`, `color`, `speed`, `paused` and `semanticLabel`. It shows a static frame when animations are disabled.
+* Add `FractalOrb`, an animated dotted 3D orb with nine states (`FractalOrbState`), `size`, `color`, `rainbow`, `speed`, `paused` and `semanticLabel`. It shows a static frame when animations are disabled.
 * Add `FractalOrbPainter`.
 * Add widget tests for `FractalOrb`.
 * Example: add a `FractalOrb` gallery with speed, color and pause controls.
