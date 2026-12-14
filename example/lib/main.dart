@@ -95,6 +95,12 @@ class _HomePageState extends State<HomePage> {
               const Center(child: SlinkyLoadingIndicator()),
               const _Label('FractalCurve (L-system)'),
               const _CurveGallery(),
+              const _Label('FractalPoints (IFS, attractors, phyllotaxis)'),
+              const _PointsGallery(),
+              const _Label('FractalBlocks (carpet, Vicsek, Cantor)'),
+              const _BlocksGallery(),
+              const _Label('FractalSetView (Mandelbrot, Julia, Newton)'),
+              const _SetGallery(),
               const _Label('TurtleGraphicsPainter'),
               const Center(child: _CustomArt()),
             ],
@@ -342,6 +348,200 @@ class _CurveGalleryState extends State<_CurveGallery> {
           size: 300,
           rainbow: true,
           color: Colors.white,
+        ),
+      ],
+    );
+  }
+}
+
+Widget _chips<T>(
+  Map<String, T> items,
+  String selected,
+  void Function(String) onSelected,
+) => Wrap(
+  alignment: WrapAlignment.center,
+  spacing: 8,
+  children: [
+    for (final name in items.keys)
+      ChoiceChip(
+        label: Text(name),
+        selected: name == selected,
+        onSelected: (_) => onSelected(name),
+      ),
+  ],
+);
+
+class _PointsGallery extends StatefulWidget {
+  const _PointsGallery();
+
+  @override
+  State<_PointsGallery> createState() => _PointsGalleryState();
+}
+
+class _PointsGalleryState extends State<_PointsGallery> {
+  static final _sources = <String, PointCloud Function()>{
+    'Fern': () => Ifs.fern.generate(),
+    'Sierpinski': () => Ifs.sierpinskiTriangle.generate(),
+    'Carpet (IFS)': () => Ifs.sierpinskiCarpet.generate(),
+    'Vicsek (IFS)': () => Ifs.vicsek.generate(),
+    'Koch (IFS)': () => Ifs.koch.generate(),
+    'Dragon (IFS)': () => Ifs.dragon.generate(),
+    'Henon': () => StrangeAttractor.henon.generate(),
+    'Clifford': () => StrangeAttractor.clifford.generate(),
+    'De Jong': () => StrangeAttractor.deJong.generate(),
+    'Ikeda': () => StrangeAttractor.ikeda.generate(),
+    'Lorenz': () => StrangeAttractor.lorenz.generate(),
+    'Sunflower': () => PointCloud.phyllotaxis(4000),
+  };
+
+  String _name = 'Fern';
+  late PointCloud _cloud = _sources[_name]!();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      spacing: 12,
+      children: [
+        _chips(_sources, _name, (n) {
+          setState(() {
+            _name = n;
+            _cloud = _sources[n]!();
+          });
+        }),
+        FractalPoints(cloud: _cloud, size: 300, rainbow: true),
+      ],
+    );
+  }
+}
+
+class _BlocksGallery extends StatefulWidget {
+  const _BlocksGallery();
+
+  @override
+  State<_BlocksGallery> createState() => _BlocksGalleryState();
+}
+
+class _BlocksGalleryState extends State<_BlocksGallery> {
+  static const _kinds = <String, int>{
+    'Sierpinski carpet': 4,
+    'Vicsek': 5,
+    'Cantor set': 7,
+  };
+
+  String _name = 'Sierpinski carpet';
+  int _level = 3;
+
+  BlockSet get _blocks => switch (_name) {
+    'Vicsek' => BlockSet.vicsek(_level),
+    'Cantor set' => BlockSet.cantor(_level),
+    _ => BlockSet.sierpinskiCarpet(_level),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final max = _kinds[_name]!;
+    return Column(
+      spacing: 12,
+      children: [
+        _chips(_kinds, _name, (n) {
+          setState(() {
+            _name = n;
+            _level = (_level).clamp(0, _kinds[n]!);
+          });
+        }),
+        Row(
+          children: [
+            const SizedBox(width: 16),
+            const Text('Level', style: TextStyle(color: Colors.white70)),
+            Expanded(
+              child: Slider(
+                value: _level.toDouble(),
+                min: 0,
+                max: max.toDouble(),
+                divisions: max,
+                label: '$_level',
+                onChanged: (v) => setState(() => _level = v.round()),
+              ),
+            ),
+            Text('$_level', style: const TextStyle(color: Colors.white70)),
+            const SizedBox(width: 16),
+          ],
+        ),
+        FractalBlocks(blocks: _blocks, size: 300, rainbow: true),
+      ],
+    );
+  }
+}
+
+class _SetGallery extends StatefulWidget {
+  const _SetGallery();
+
+  @override
+  State<_SetGallery> createState() => _SetGalleryState();
+}
+
+class _SetGalleryState extends State<_SetGallery> {
+  static const _types = <String, EscapeTimeType>{
+    'Mandelbrot': EscapeTimeType.mandelbrot,
+    'Julia': EscapeTimeType.julia,
+    'Burning Ship': EscapeTimeType.burningShip,
+    'Tricorn': EscapeTimeType.tricorn,
+    'Newton': EscapeTimeType.newton,
+  };
+
+  String _name = 'Mandelbrot';
+  double _iterations = 120;
+  double _zoom = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final fractal = EscapeTimeFractal(
+      _types[_name]!,
+      maxIterations: _iterations.round(),
+    );
+    final (cx, cy, width) = fractal.defaultView;
+    return Column(
+      spacing: 12,
+      children: [
+        _chips(_types, _name, (n) => setState(() => _name = n)),
+        Row(
+          children: [
+            const SizedBox(width: 16),
+            const Text('Iterations', style: TextStyle(color: Colors.white70)),
+            Expanded(
+              child: Slider(
+                value: _iterations,
+                min: 20,
+                max: 500,
+                label: '${_iterations.round()}',
+                onChanged: (v) => setState(() => _iterations = v),
+              ),
+            ),
+            const SizedBox(width: 16),
+          ],
+        ),
+        Row(
+          children: [
+            const SizedBox(width: 16),
+            const Text('Zoom', style: TextStyle(color: Colors.white70)),
+            Expanded(
+              child: Slider(
+                value: _zoom,
+                min: 1,
+                max: 20,
+                label: '${_zoom.toStringAsFixed(1)}x',
+                onChanged: (v) => setState(() => _zoom = v),
+              ),
+            ),
+            const SizedBox(width: 16),
+          ],
+        ),
+        FractalSetView(
+          fractal: fractal,
+          size: 300,
+          centerX: cx,
+          centerY: cy,
+          viewWidth: width / _zoom,
         ),
       ],
     );

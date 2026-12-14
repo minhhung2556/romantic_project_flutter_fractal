@@ -9,6 +9,9 @@ Create Fractal Art in Flutter with Turtle Graphics and mathematics. Use it to bu
 - `TurtleGraphicsPainter`: a `CustomPainter` based on [Turtle graphics](https://en.wikipedia.org/wiki/Turtle_graphics). Move, turn (in degrees) and draw lines or points.
 - `TurtleGraphicsCollection`: ready-made arts as an extension of the painter: spiral, Lévy C curve, Dragon curve, Koch curve, Sierpiński triangle and two-branch L-system tree.
 - `LSystem` and `FractalCurve`: a general L-system engine with ready-made Hilbert, Peano, Gosper, Dragon, Lévy C, Koch, Sierpiński and fractal plant presets, drawn by a widget that fits and animates the curve.
+- `Ifs`, `StrangeAttractor`, `PointCloud` and `FractalPoints`: iterated function systems (Barnsley fern, Sierpiński, carpet, Vicsek, Koch, Dragon), the Hénon, Clifford, De Jong, Ikeda and Lorenz attractors and a sunflower spiral, drawn as one point batch.
+- `BlockSet` and `FractalBlocks`: Sierpiński carpet, Vicsek fractal and Cantor set.
+- `EscapeTimeFractal` and `FractalSetView`: Mandelbrot, Julia, Burning Ship, Tricorn and Newton sets, rendered off the UI thread.
 - `FractalOrb`: a small animated dotted 3D orb with nine states (working, searching, solving, listening, connecting, weaving, composing, breathing, shaping), for loading and "thinking" states of AI or agent interfaces. Supports a custom color or a rainbow palette.
 - `ChakraLoadingIndicator` and `SlinkyLoadingIndicator`: animated loading indicators.
 - Battery friendly: every animated widget stops in the background and when the system asks for reduced motion, through [flutter_motion_gate](https://pub.dev/packages/flutter_motion_gate).
@@ -91,6 +94,23 @@ const FractalCurve(
 ```
 
 Define your own with `LSystem(axiom:, rules:, angle:)`. `expand` throws an `ArgumentError` when the result would pass 600000 symbols.
+
+### Draw points, blocks and escape-time sets
+
+```dart
+FractalPoints(cloud: Ifs.fern.generate(points: 40000), size: 300)
+
+FractalPoints(cloud: StrangeAttractor.clifford.generate(), rainbow: true)
+
+FractalBlocks(blocks: BlockSet.sierpinskiCarpet(4), size: 300)
+
+FractalSetView(
+  fractal: const EscapeTimeFractal(EscapeTimeType.mandelbrot),
+  size: 300,
+)
+```
+
+`FractalSetView` shows the whole set by default. Set `centerX`, `centerY` and `viewWidth` to zoom, and raise `maxIterations` for more detail. `Ifs.generate` and `StrangeAttractor.generate` accept up to 2,000,000 points, and `BlockSet` up to 300,000 blocks.
 
 ## Customization
 

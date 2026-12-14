@@ -1,3 +1,14 @@
+## [3.4.0] - 15/12/2026
+
+* Add `PointCloud` and `FractalPoints`: draw large point sets with one draw call, with an optional rainbow gradient and a reveal animation that stops with `MotionGate` and shows the finished picture on reduced motion.
+* Add `Ifs`: iterated function systems drawn by the chaos game, with Barnsley fern, Sierpiński triangle, Sierpiński carpet, Vicsek, Koch and Dragon presets.
+* Add `StrangeAttractor`: Hénon, Clifford, De Jong, Ikeda and Lorenz attractors.
+* Add `PointCloud.phyllotaxis`: a sunflower spiral from the golden angle.
+* Add `BlockSet` and `FractalBlocks`: Sierpiński carpet, Vicsek fractal and Cantor set drawn as one triangle batch.
+* Add `EscapeTimeFractal` and `FractalSetView`: Mandelbrot, Julia, Burning Ship, Tricorn and Newton sets with smooth coloring, rendered off the UI thread, with zoom and iteration control.
+* Add tests for the new math and widgets.
+* Example: galleries with pickers, level, iteration and zoom controls.
+
 ## [3.3.0] - 14/12/2026
 
 * Add `LSystem`: a general Lindenmayer system with brackets, move symbols and an expansion limit, plus presets for Koch, Koch snowflake, Lévy C, Dragon, Sierpiński triangle, Sierpiński arrowhead, Gosper, Hilbert, Peano and a fractal plant.
