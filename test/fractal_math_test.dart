@@ -4,6 +4,7 @@ import 'package:flutter_fractal/flutter_fractal.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  extraFractalTests();
   group('Ifs', () {
     test('the fern stays inside its known bounds', () {
       final b = Ifs.fern.generate(points: 20000).bounds;
@@ -197,6 +198,51 @@ void main() {
             .render(width: 0, height: 1, centerX: 0, centerY: 0, viewWidth: 1),
         throwsArgumentError,
       );
+    });
+  });
+}
+
+void extraFractalTests() {
+  group('Pascal triangle and new escape time sets', () {
+    test('Pascal triangle mod 2 matches the Sierpinski count', () {
+      // Row r has 2^popcount(r) odd entries: rows 0..7 give 27.
+      expect(BlockSet.pascalTriangle(8).length, 27);
+      expect(() => BlockSet.pascalTriangle(0), throwsArgumentError);
+      expect(() => BlockSet.pascalTriangle(4, modulus: 1), throwsArgumentError);
+    });
+
+    test('Minkowski sausage expands', () {
+      final g = LSystem.minkowskiSausage.build(2);
+      expect(g.segments.isNotEmpty, isTrue);
+    });
+
+    test('every new escape time set renders colored and black pixels', () {
+      for (final type in [
+        EscapeTimeType.multibrot,
+        EscapeTimeType.phoenix,
+        EscapeTimeType.celtic,
+        EscapeTimeType.lyapunov,
+      ]) {
+        final f = EscapeTimeFractal(type, maxIterations: 80);
+        final (cx, cy, w) = f.defaultView;
+        final px = f.render(
+          width: 48,
+          height: 48,
+          centerX: cx,
+          centerY: cy,
+          viewWidth: w,
+        );
+        var colored = 0, dark = 0;
+        for (var i = 0; i < px.length; i += 4) {
+          if (px[i] + px[i + 1] + px[i + 2] == 0) {
+            dark++;
+          } else {
+            colored++;
+          }
+        }
+        expect(colored, greaterThan(0), reason: '$type has no colored pixel');
+        expect(dark, greaterThan(0), reason: '$type has no black pixel');
+      }
     });
   });
 }
