@@ -360,6 +360,11 @@ class _CurveGalleryState extends State<_CurveGallery> {
     'Sierpinski triangle': (LSystem.sierpinskiTriangle, 6),
     'Sierpinski arrowhead': (LSystem.sierpinskiArrowhead, 6),
     'Minkowski sausage': (LSystem.minkowskiSausage, 3),
+    'Koch anti-snowflake': (LSystem.kochAntiSnowflake, 4),
+    'Quadratic Koch island': (LSystem.quadraticKochIsland, 3),
+    'Terdragon': (LSystem.terdragon, 9),
+    'Moore': (LSystem.moore, 4),
+    'Sierpinski curve': (LSystem.sierpinskiCurve, 4),
     'Plant': (LSystem.plant, 5),
   };
 
@@ -487,7 +492,9 @@ class _BlocksGallery extends StatefulWidget {
 class _BlocksGalleryState extends State<_BlocksGallery> {
   static const _kinds = <String, int>{
     'Sierpinski carpet': 4,
-    'Vicsek': 5,
+    'Vicsek (X)': 5,
+    'Vicsek (cross)': 5,
+    'Cantor dust': 7,
     'Cantor set': 7,
     'Pascal mod 2': 8,
     'Pascal mod 3': 5,
@@ -501,7 +508,9 @@ class _BlocksGalleryState extends State<_BlocksGallery> {
 
   void _rebuild() {
     _blocks = switch (_name) {
-      'Vicsek' => BlockSet.vicsek(_level),
+      'Vicsek (X)' => BlockSet.vicsek(_level),
+      'Vicsek (cross)' => BlockSet.vicsekCross(_level),
+      'Cantor dust' => BlockSet.cantorDust(_level),
       'Cantor set' => BlockSet.cantor(_level),
       'Pascal mod 2' => BlockSet.pascalTriangle(1 << _level),
       'Pascal mod 3' => BlockSet.pascalTriangle(
@@ -570,23 +579,34 @@ class _SetGalleryState extends State<_SetGallery> {
     'Phoenix': EscapeTimeType.phoenix,
     'Celtic': EscapeTimeType.celtic,
     'Lyapunov': EscapeTimeType.lyapunov,
+    'Multicorn': EscapeTimeType.multicorn,
+    'Magnet': EscapeTimeType.magnet,
   };
+
+  static const _sequences = ['AB', 'AAB', 'ABB', 'AABAB', 'BBBBBBAAAAAA'];
 
   String _name = 'Mandelbrot';
   double _iterations = 120;
   double _zoom = 1;
+  String _sequence = 'AB';
 
   @override
   Widget build(BuildContext context) {
     final fractal = EscapeTimeFractal(
       _types[_name]!,
       maxIterations: _iterations.round(),
+      power: 3,
+      lyapunovSequence: _sequence,
     );
     final (cx, cy, width) = fractal.defaultView;
     return Column(
       spacing: 12,
       children: [
         _chips(_types, _name, (n) => setState(() => _name = n)),
+        if (_name == 'Lyapunov')
+          _chips({for (final q in _sequences) q: q}, _sequence, (n) {
+            setState(() => _sequence = n);
+          }),
         Row(
           children: [
             const SizedBox(width: 16),
@@ -916,6 +936,10 @@ class _CircleGalleryState extends State<_CircleGallery> {
     'Maurer rose': 19,
     'Involute': 20,
     'Harmonograph': 21,
+    'Apollonian gasket': 22,
+    'Apollonian (symmetric)': 23,
+    'Ford circles': 24,
+    'Farey diagram': 25,
   };
 
   String _name = 'Times table (cardioid)';
@@ -950,6 +974,15 @@ class _CircleGalleryState extends State<_CircleGallery> {
       19 => LineSet.maurerRose(n: _multiplier.round()),
       20 => LineSet.involute(turns: _multiplier / 2),
       21 => LineSet.harmonograph(),
+      22 => LineSet.apollonianGasket(
+        depth: (_multiplier / 2).round().clamp(1, 6),
+      ),
+      23 => LineSet.apollonianGasket(
+        depth: (_multiplier / 2).round().clamp(1, 6),
+        symmetric: true,
+      ),
+      24 => LineSet.fordCircles(maxDenominator: (_multiplier * 6).round()),
+      25 => LineSet.fareyDiagram(order: (_multiplier * 2).round()),
       _ => LineSet.lissajous(a: _multiplier.round(), b: 2),
     };
   }

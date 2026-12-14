@@ -8,6 +8,8 @@
 * Add `EscapeTimeFractal` and `FractalSetView`: Mandelbrot, Julia, Burning Ship, Tricorn and Newton sets with smooth coloring, rendered off the UI thread, with zoom and iteration control.
 * Add `LineSet` and `FractalLines`: the times table circle (a cardioid at multiplier 2, a nephroid at 3), cardioid, limaçon, nephroid, epicycloid, hypocycloid (astroid), spirograph, rose and Lissajous figures, drawn as one line batch with a reveal animation that stops with `MotionGate`.
 * Add `LineSet` curves related to the cardioid: epitrochoid, cycloid, Archimedean and logarithmic spirals, involute of a circle, lemniscate, butterfly curve, superformula, Maurer rose and harmonograph.
+* Add `LineSet.apollonianGasket` (classic and symmetric start), `LineSet.fordCircles` and `LineSet.fareyDiagram`: circle packings built from Descartes' circle theorem and from fractions.
+* Add variants: `BlockSet.vicsekCross` and `BlockSet.cantorDust`; the `LSystem` presets `kochAntiSnowflake`, `quadraticKochIsland`, `terdragon`, `moore` and `sierpinskiCurve`; the multicorn and magnet sets in `EscapeTimeType`; and `EscapeTimeFractal.lyapunovSequence` to change the Lyapunov pattern.
 * Add `LineSet.pythagorasTree`, `LineSet.hTree` and `LineSet.takagi` (blancmange curve), `BlockSet.pascalTriangle` (Pascal's triangle modulo n) and the `LSystem.minkowskiSausage` preset.
 * Add the Multibrot, Phoenix, Celtic and Lyapunov sets to `EscapeTimeType`, with `EscapeTimeFractal.power` for the Multibrot exponent.
 * Add `TurtleGraphicsPainter.save` and `restore` to branch without tracking the position and angle by hand.

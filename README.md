@@ -11,7 +11,7 @@ Create Fractal Art in Flutter with Turtle Graphics and mathematics. Use it to bu
 - `LSystem` and `FractalCurve`: a general L-system engine with ready-made Hilbert, Peano, Gosper, Dragon, Lévy C, Koch, Sierpiński and fractal plant presets, drawn by a widget that fits and animates the curve.
 - `Ifs`, `StrangeAttractor`, `PointCloud` and `FractalPoints`: iterated function systems (Barnsley fern, Sierpiński, carpet, Vicsek, Koch, Dragon), the Hénon, Clifford, De Jong, Ikeda and Lorenz attractors and a sunflower spiral, drawn as one point batch.
 - `BlockSet` and `FractalBlocks`: Sierpiński carpet, Vicsek fractal and Cantor set.
-- `LineSet` and `FractalLines`: the times table circle (cardioid, nephroid), epicycloid, hypocycloid, spirograph, rose, Lissajous, Pythagoras tree, H-tree, Takagi curve, epitrochoid, cycloid, spirals, lemniscate, butterfly, superformula, Maurer rose and harmonograph.
+- `LineSet` and `FractalLines`: the times table circle (cardioid, nephroid), epicycloid, hypocycloid, spirograph, rose, Lissajous, Pythagoras tree, H-tree, Takagi curve, epitrochoid, cycloid, spirals, lemniscate, butterfly, superformula, Maurer rose, harmonograph, Apollonian gasket, Ford circles and the Farey diagram.
 - `BlockSet.pascalTriangle`: Pascal's triangle modulo n. `EscapeTimeFractal` also draws Multibrot, Phoenix, Celtic and Lyapunov sets.
 - `EscapeTimeFractal` and `FractalSetView`: Mandelbrot, Julia, Burning Ship, Tricorn and Newton sets, rendered off the UI thread.
 - `FractalOrb`: a small animated dotted 3D orb with nine states (working, searching, solving, listening, connecting, weaving, composing, breathing, shaping), for loading and "thinking" states of AI or agent interfaces. Supports a custom color or a rainbow palette.
@@ -130,6 +130,10 @@ FractalLines(lines: LineSet.hTree(depth: 9))
 FractalLines(lines: LineSet.takagi())
 FractalLines(lines: LineSet.maurerRose(n: 6, step: 71))
 FractalLines(lines: LineSet.superformula(m: 5, n1: 0.6, n2: 1.4, n3: 1.4))
+FractalLines(lines: LineSet.apollonianGasket(depth: 5))
+FractalLines(lines: LineSet.apollonianGasket(symmetric: true))
+FractalLines(lines: LineSet.fordCircles(maxDenominator: 40))
+FractalLines(lines: LineSet.fareyDiagram(order: 12))
 ```
 
 ### Draw an L-system
