@@ -296,6 +296,166 @@ class LineSet {
     );
   }
 
+  /// The epitrochoid: a pen at distance [pen] from the center of a circle of
+  /// radius [inner] that rolls on the outside of a circle of radius [outer].
+  /// With [pen] equal to [inner] and [outer] equal to [inner], it is the
+  /// cardioid.
+  factory LineSet.epitrochoid({
+    int outer = 3,
+    int inner = 1,
+    double pen = 1.5,
+    int samplesPerTurn = 360,
+  }) {
+    if (inner < 1 || outer < 1) {
+      throw ArgumentError('Needs inner >= 1 and outer >= 1');
+    }
+    final turns = inner ~/ _gcd(outer, inner);
+    final sum = (outer + inner).toDouble();
+    final ratio = sum / inner;
+    return LineSet.parametric(
+      (t) => (
+        sum * math.cos(t) - pen * math.cos(ratio * t),
+        sum * math.sin(t) - pen * math.sin(ratio * t),
+      ),
+      to: 2 * math.pi * turns,
+      samples: samplesPerTurn * turns,
+    );
+  }
+
+  /// The cycloid: the path of a point on a rolling circle, for [arches]
+  /// arches.
+  factory LineSet.cycloid({int arches = 2, int samplesPerArch = 180}) {
+    if (arches < 1 || arches > 50) {
+      throw ArgumentError.value(arches, 'arches', 'Must be in 1..50');
+    }
+    return LineSet.parametric(
+      (t) => (t - math.sin(t), 1 - math.cos(t)),
+      to: 2 * math.pi * arches,
+      samples: samplesPerArch * arches,
+    );
+  }
+
+  /// The Archimedean spiral `r = t`, for [turns] turns.
+  factory LineSet.archimedeanSpiral({
+    double turns = 5,
+    int samplesPerTurn = 180,
+  }) {
+    if (turns <= 0 || turns > 100) {
+      throw ArgumentError.value(turns, 'turns', 'Must be in (0, 100]');
+    }
+    return LineSet.parametric(
+      (t) => (t * math.cos(t), t * math.sin(t)),
+      to: 2 * math.pi * turns,
+      samples: (samplesPerTurn * turns).ceil(),
+    );
+  }
+
+  /// The logarithmic spiral `r = e^(growth * t)`, for [turns] turns.
+  factory LineSet.logarithmicSpiral({
+    double turns = 4,
+    double growth = 0.2,
+    int samplesPerTurn = 180,
+  }) {
+    if (turns <= 0 || turns > 100) {
+      throw ArgumentError.value(turns, 'turns', 'Must be in (0, 100]');
+    }
+    return LineSet.parametric(
+      (t) => (
+        math.exp(growth * t) * math.cos(t),
+        math.exp(growth * t) * math.sin(t),
+      ),
+      to: 2 * math.pi * turns,
+      samples: (samplesPerTurn * turns).ceil(),
+    );
+  }
+
+  /// The involute of a circle: the path of the end of a string unwound from a
+  /// circle, for [turns] turns.
+  factory LineSet.involute({double turns = 3, int samplesPerTurn = 180}) {
+    if (turns <= 0 || turns > 100) {
+      throw ArgumentError.value(turns, 'turns', 'Must be in (0, 100]');
+    }
+    return LineSet.parametric(
+      (t) => (math.cos(t) + t * math.sin(t), math.sin(t) - t * math.cos(t)),
+      to: 2 * math.pi * turns,
+      samples: (samplesPerTurn * turns).ceil(),
+    );
+  }
+
+  /// The lemniscate of Bernoulli, a figure eight.
+  factory LineSet.lemniscate({int samples = 720}) => LineSet.parametric((t) {
+    final d = 1 + math.sin(t) * math.sin(t);
+    return (math.cos(t) / d, math.sin(t) * math.cos(t) / d);
+  }, samples: samples);
+
+  /// The butterfly curve of Temple H. Fay.
+  factory LineSet.butterfly({int samples = 4000}) => LineSet.parametric(
+    (t) {
+      final r =
+          math.exp(math.sin(t)) -
+          2 * math.cos(4 * t) +
+          math.pow(math.sin((2 * t - math.pi) / 24), 5);
+      return (math.sin(t) * r, math.cos(t) * r);
+    },
+    to: 24 * math.pi,
+    samples: samples,
+  );
+
+  /// The superformula of Johan Gielis, a shape that bends a circle into
+  /// flowers, stars and shells. [m] is the number of symmetry axes.
+  factory LineSet.superformula({
+    int m = 6,
+    double n1 = 1,
+    double n2 = 1,
+    double n3 = 1,
+    int samples = 720,
+  }) {
+    if (m < 1 || n1 == 0) {
+      throw ArgumentError('Needs m >= 1 and n1 != 0');
+    }
+    return LineSet.parametric(
+      (t) {
+        final a = math.pow(math.cos(m * t / 4).abs(), n2);
+        final b = math.pow(math.sin(m * t / 4).abs(), n3);
+        final r = math.pow(a + b, -1 / n1).toDouble();
+        return (r * math.cos(t), r * math.sin(t));
+      },
+      to: 2 * math.pi * (m.isOdd ? 2 : 1),
+      samples: samples,
+    );
+  }
+
+  /// The Maurer rose: the rose `r = sin(n t)` sampled every [step] degrees,
+  /// with straight lines between the samples.
+  factory LineSet.maurerRose({int n = 6, int step = 71}) {
+    if (n < 1 || step < 1 || step > 359) {
+      throw ArgumentError('Needs n >= 1 and 1 <= step <= 359');
+    }
+    final pts = Float32List(361 * 2);
+    for (var k = 0; k <= 360; k++) {
+      final theta = k * step * math.pi / 180;
+      final r = math.sin(n * theta);
+      pts[k * 2] = r * math.cos(theta);
+      pts[k * 2 + 1] = r * math.sin(theta);
+    }
+    return LineSet.polyline(pts);
+  }
+
+  /// A harmonograph: two damped pendulums on each axis. [decay] sets how fast
+  /// the drawing fades into the center.
+  factory LineSet.harmonograph({double decay = 0.012, int samples = 6000}) =>
+      LineSet.parametric(
+        (t) {
+          final e = math.exp(-decay * t);
+          return (
+            e * (math.sin(2.01 * t) + math.sin(3 * t + 1)),
+            e * (math.sin(3.02 * t) + math.sin(2 * t + 2)),
+          );
+        },
+        to: 200,
+        samples: samples,
+      );
+
   factory LineSet._measured(Float32List s) {
     if (s.isEmpty) return LineSet(s, Rect.zero);
     var minX = s[0], maxX = s[0], minY = s[1], maxY = s[1];
