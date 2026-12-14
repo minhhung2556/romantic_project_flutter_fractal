@@ -106,4 +106,16 @@ void main() {
       expect(b.bottom, greaterThan(b.width));
     });
   });
+
+  test('estimateSymbols matches the expanded length', () {
+    for (final (system, n) in [
+      (LSystem.hilbert, 4),
+      (LSystem.dragon, 9),
+      (LSystem.plant, 4),
+      (LSystem.kochSnowflake, 3),
+      (LSystem.gosper, 3),
+    ]) {
+      expect(system.estimateSymbols(n), system.expand(n).length);
+    }
+  });
 }

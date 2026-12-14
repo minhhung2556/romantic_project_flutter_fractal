@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use
 import 'dart:ui' as ui;
 
 import 'package:flutter_fractal/flutter_fractal.dart';
@@ -171,6 +172,48 @@ void main() {
         lineForward: line,
       );
       expect(segments, greaterThan(0));
+    });
+  });
+
+  group('limits and state', () {
+    test('recursive curves reject a depth that would freeze a frame', () {
+      void line(TurtleGraphicsPainter p, Canvas c, Size s, double a) {}
+      expect(
+        () => _painter().drawDragonCurve(
+          a: 100,
+          N: 40,
+          canvas: _canvas(),
+          size: const Size(200, 200),
+          lineForward: line,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => _painter().drawKochCurve(
+          a: 100,
+          N: 30,
+          alpha: 60,
+          canvas: _canvas(),
+          size: const Size(200, 200),
+          lineForward: line,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('save and restore return to the saved point and angle', () {
+      final p = _painter()
+        ..moveTo(10, 20)
+        ..setAngle(30)
+        ..save()
+        ..forward(50)
+        ..turnRight(90);
+      p.restore();
+      expect(p.currentPoint, const Offset(10, 20));
+      expect(p.currentAngle, closeTo(30 * kDegToRad, 1e-12));
+      // Restoring with nothing saved changes nothing.
+      p.restore();
+      expect(p.currentPoint, const Offset(10, 20));
     });
   });
 }

@@ -96,4 +96,32 @@ void main() {
     expect(_ticking, isTrue);
     await tester.pumpAndSettle();
   });
+
+  testWidgets('a large curve is built in the background and then shown', (
+    tester,
+  ) async {
+    // Dragon at 17 iterations has more symbols than the background threshold.
+    expect(LSystem.dragon.estimateSymbols(17), greaterThan(100000));
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        _wrap(
+          const FractalCurve(
+            system: LSystem.dragon,
+            iterations: 17,
+            drawDuration: Duration.zero,
+          ),
+        ),
+      );
+      for (var i = 0; i < 100; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await tester.pump();
+        if (_hasCurvePainter(tester)) break;
+      }
+    });
+    expect(_hasCurvePainter(tester), isTrue);
+  });
 }
+
+bool _hasCurvePainter(WidgetTester tester) => tester
+    .widgetList<CustomPaint>(find.byType(CustomPaint))
+    .any((p) => p.painter is FractalCurvePainter);

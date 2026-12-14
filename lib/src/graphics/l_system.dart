@@ -161,6 +161,38 @@ class LSystem {
     return current;
   }
 
+  /// Estimates how many symbols [expand] produces after [iterations], without
+  /// building the text. Use it to decide whether [build] belongs off the UI
+  /// thread. The count is exact up to four times [maxSymbols]; above that it
+  /// is a lower bound.
+  int estimateSymbols(int iterations) {
+    var counts = <String, int>{};
+    for (final symbol in axiom.split('')) {
+      counts[symbol] = (counts[symbol] ?? 0) + 1;
+    }
+    for (var i = 0; i < iterations; i++) {
+      final next = <String, int>{};
+      counts.forEach((symbol, n) {
+        final replacement = rules[symbol] ?? symbol;
+        for (final r in replacement.split('')) {
+          next[r] = (next[r] ?? 0) + n;
+        }
+      });
+      counts = next;
+      var total = 0;
+      for (final n in counts.values) {
+        total += n;
+      }
+      // Stop early: the caller only compares against a threshold or the limit.
+      if (total > maxSymbols * 4) return total;
+    }
+    var total = 0;
+    for (final n in counts.values) {
+      total += n;
+    }
+    return total;
+  }
+
   /// Expands [iterations] times and runs the turtle over the result.
   LSystemGeometry build(int iterations) {
     final text = expand(iterations);

@@ -58,19 +58,43 @@ class FractalCurve extends StatefulWidget {
   State<FractalCurve> createState() => _FractalCurveState();
 }
 
+LSystemGeometry _buildEntry((LSystem, int) args) => args.$1.build(args.$2);
+
 class _FractalCurveState extends State<FractalCurve>
     with
         SingleTickerProviderStateMixin,
         MotionGateAwareState<FractalCurve>,
         MotionAwareState<FractalCurve> {
   late final AnimationController _controller;
-  late LSystemGeometry _geometry;
+  LSystemGeometry? _geometry;
+  int _generation = 0;
+
+  /// Curves with more symbols than this are built in a background isolate so a
+  /// slider or a first frame never blocks the UI thread.
+  static const _backgroundThreshold = 100000;
+
+  void _buildGeometry() {
+    final system = widget.system;
+    final iterations = widget.iterations;
+    final generation = ++_generation;
+    final estimate = system.estimateSymbols(iterations);
+    // Above the limit the build throws, and it must do so synchronously.
+    if (estimate <= _backgroundThreshold || estimate > LSystem.maxSymbols) {
+      _geometry = system.build(iterations);
+      return;
+    }
+    compute(_buildEntry, (system, iterations)).then((geometry) {
+      if (!mounted || generation != _generation) return;
+      setState(() => _geometry = geometry);
+      _restart();
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this);
-    _geometry = widget.system.build(widget.iterations);
+    _buildGeometry();
     _restart();
   }
 
@@ -78,7 +102,7 @@ class _FractalCurveState extends State<FractalCurve>
   void didUpdateWidget(FractalCurve old) {
     super.didUpdateWidget(old);
     if (old.system != widget.system || old.iterations != widget.iterations) {
-      _geometry = widget.system.build(widget.iterations);
+      _buildGeometry();
       _restart();
     } else if (old.drawDuration != widget.drawDuration) {
       _restart();
@@ -129,15 +153,19 @@ class _FractalCurveState extends State<FractalCurve>
       child: RepaintBoundary(
         child: SizedBox.square(
           dimension: widget.size,
-          child: CustomPaint(
-            painter: FractalCurvePainter(
-              geometry: _geometry,
-              progress: _controller,
-              color: color,
-              rainbow: widget.rainbow,
-              strokeWidth: widget.strokeWidth,
-            ),
-          ),
+          // While a large curve is built in the background, the previous
+          // curve stays on screen, or nothing on the first build.
+          child: _geometry == null
+              ? null
+              : CustomPaint(
+                  painter: FractalCurvePainter(
+                    geometry: _geometry!,
+                    progress: _controller,
+                    color: color,
+                    rainbow: widget.rainbow,
+                    strokeWidth: widget.strokeWidth,
+                  ),
+                ),
         ),
       ),
     );
