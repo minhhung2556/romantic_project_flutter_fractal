@@ -1,4 +1,5 @@
 import 'package:flutter_fractal/flutter_fractal.dart';
+import 'package:flutter_motion_gate/flutter_motion_gate.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'dart:ui';
@@ -64,6 +65,45 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 1));
       expect(_painter(tester).phase.value, 0);
+    });
+
+    testWidgets('stops while a MotionGate is closed and resumes', (
+      tester,
+    ) async {
+      Widget app(bool enabled) => MaterialApp(
+        home: MotionGate(
+          enabled: enabled,
+          child: const Scaffold(body: Center(child: FractalOrb())),
+        ),
+      );
+
+      await tester.pumpWidget(app(false));
+      await tester.pump(const Duration(seconds: 1));
+      expect(_painter(tester).phase.value, 0);
+
+      await tester.pumpWidget(app(true));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(_painter(tester).phase.value, greaterThan(0.5));
+    });
+
+    testWidgets('a gate that ignores reduced motion keeps the orb running', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: true),
+            child: const MotionGate(
+              policy: MotionGatePolicy(pauseOnReduceMotion: false),
+              child: Scaffold(body: Center(child: FractalOrb())),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(_painter(tester).phase.value, greaterThan(0.5));
     });
 
     testWidgets('exposes a semantic label', (tester) async {
