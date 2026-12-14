@@ -6,8 +6,11 @@
 * Add `PointCloud.phyllotaxis`: a sunflower spiral from the golden angle.
 * Add `BlockSet` and `FractalBlocks`: Sierpiński carpet, Vicsek fractal and Cantor set drawn as one triangle batch.
 * Add `EscapeTimeFractal` and `FractalSetView`: Mandelbrot, Julia, Burning Ship, Tricorn and Newton sets with smooth coloring, rendered off the UI thread, with zoom and iteration control.
+* Add `TurtleGraphicsPainter.save` and `restore` to branch without tracking the position and angle by hand.
+* Deprecate the recursive `drawCCurve`, `drawDragonCurve`, `drawKochCurve` and `drawSierpinskiTriangle` in favor of `FractalCurve`, and make all recursive turtle methods throw an `ArgumentError` for depths that would freeze a frame.
+* `FractalCurve` builds curves above 100000 symbols in a background isolate and keeps the previous curve on screen meanwhile. Add `LSystem.estimateSymbols`.
 * Add tests for the new math and widgets.
-* Example: galleries with pickers, level, iteration and zoom controls.
+* Example: galleries with pickers, level, iteration and zoom controls, and a turtle studio with a swaying tree, a rainbow Koch snowflake, a turning star and a fern.
 
 ## [3.3.0] - 14/12/2026
 

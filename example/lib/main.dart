@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_fractal/flutter_fractal.dart';
 import 'package:flutter_motion_gate/flutter_motion_gate.dart';
 import 'package:material_ui/material_ui.dart';
@@ -101,6 +103,8 @@ class _HomePageState extends State<HomePage> {
               const _BlocksGallery(),
               const _Label('FractalSetView (Mandelbrot, Julia, Newton)'),
               const _SetGallery(),
+              const _Label('TurtleGraphicsPainter studio'),
+              const _TurtleStudio(),
               const _Label('TurtleGraphicsPainter'),
               const Center(child: _CustomArt()),
             ],
@@ -542,6 +546,260 @@ class _SetGalleryState extends State<_SetGallery> {
           centerX: cx,
           centerY: cy,
           viewWidth: width / _zoom,
+        ),
+      ],
+    );
+  }
+}
+
+/// Four arts built only from the turtle commands: `forward`, `turnLeft`,
+/// `turnRight`, `save` and `restore`. Each one reuses a single [Paint].
+class _TurtleStudio extends StatefulWidget {
+  const _TurtleStudio();
+
+  @override
+  State<_TurtleStudio> createState() => _TurtleStudioState();
+}
+
+enum _Art { tree, snowflake, star, fern }
+
+class _TurtleStudioState extends State<_TurtleStudio>
+    with SingleTickerProviderStateMixin, MotionGateAwareState<_TurtleStudio> {
+  static const _names = {
+    _Art.tree: 'Swaying tree',
+    _Art.snowflake: 'Koch snowflake',
+    _Art.star: 'Turning star',
+    _Art.fern: 'Fern',
+  };
+  static const _maxDepth = {
+    _Art.tree: 11,
+    _Art.snowflake: 5,
+    _Art.star: 12,
+    _Art.fern: 7,
+  };
+  static const _defaultDepth = {
+    _Art.tree: 9,
+    _Art.snowflake: 4,
+    _Art.star: 8,
+    _Art.fern: 6,
+  };
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 8),
+  );
+  final _paint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round;
+
+  _Art _art = _Art.tree;
+  int _depth = 9;
+  int _lines = 0;
+
+  int get _lineCount => switch (_art) {
+    _Art.tree => math.pow(2, _depth).toInt() - 1,
+    _Art.snowflake => 3 * math.pow(4, _depth).toInt(),
+    _Art.star => 60 * _depth,
+    _Art.fern => (math.pow(3, _depth).toInt() - 1) ~/ 2,
+  };
+
+  bool get _animated => _art == _Art.tree || _art == _Art.star;
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void onMotionGateChanged(MotionGateState previous, MotionGateState current) {
+    _sync();
+  }
+
+  void _sync() {
+    if (_animated && isMotionActive) {
+      if (!_controller.isAnimating) _controller.repeat();
+    } else {
+      _controller.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Color _hue(double t) =>
+      HSVColor.fromAHSV(1, (t * 360) % 360, 0.75, 1).toColor();
+
+  void _draw(TurtleGraphicsPainter p, Canvas canvas, Size size) {
+    _lines = 0;
+    switch (_art) {
+      case _Art.tree:
+        _tree(p, canvas, size);
+      case _Art.snowflake:
+        _snowflake(p, canvas, size);
+      case _Art.star:
+        _star(p, canvas, size);
+      case _Art.fern:
+        _fern(p, canvas, size);
+    }
+  }
+
+  void _line(TurtleGraphicsPainter p, Canvas canvas, double length) {
+    p.drawLineForward(canvas, _paint, length);
+    _lines++;
+  }
+
+  // A binary tree. The branch angle sways with time, the color follows depth.
+  void _tree(TurtleGraphicsPainter p, Canvas canvas, Size size) {
+    final sway = math.sin(_controller.value * 2 * math.pi) * 6;
+    void branch(double length, int depth) {
+      if (depth == 0) return;
+      final t = depth / _depth;
+      _paint
+        ..strokeWidth = 0.6 + t * 4
+        ..color = Color.lerp(
+          const Color(0xFF7CFC8A),
+          const Color(0xFF8B5A2B),
+          t,
+        )!;
+      _line(p, canvas, length);
+      p.save();
+      p.turnLeft(24 + sway);
+      branch(length * 0.78, depth - 1);
+      p.restore();
+      p.save();
+      p.turnRight(24 - sway);
+      branch(length * 0.78, depth - 1);
+      p.restore();
+    }
+
+    p
+      ..moveTo(size.width / 2, size.height - 8)
+      ..setAngle(-90);
+    branch(size.height * 0.2, _depth);
+  }
+
+  // The Koch curve on each side of a triangle, one hue per segment.
+  void _snowflake(TurtleGraphicsPainter p, Canvas canvas, Size size) {
+    final total = 3 * math.pow(4, _depth);
+    _paint.strokeWidth = 1.6;
+    void koch(double length, int depth) {
+      if (depth == 0) {
+        _paint.color = _hue(_lines / total);
+        _line(p, canvas, length);
+        return;
+      }
+      koch(length / 3, depth - 1);
+      p.turnLeft(60);
+      koch(length / 3, depth - 1);
+      p.turnRight(120);
+      koch(length / 3, depth - 1);
+      p.turnLeft(60);
+      koch(length / 3, depth - 1);
+    }
+
+    final side = size.width * 0.72;
+    p
+      ..moveTo(size.width * 0.14, size.height * 0.68)
+      ..setAngle(0);
+    for (var i = 0; i < 3; i++) {
+      koch(side, _depth);
+      p.turnRight(120);
+    }
+  }
+
+  // Growing sides and a turn that drifts with time draw a rotating star.
+  void _star(TurtleGraphicsPainter p, Canvas canvas, Size size) {
+    final count = 60 * _depth;
+    final turn = 144 + math.sin(_controller.value * 2 * math.pi) * 3;
+    _paint.strokeWidth = 1.2;
+    p
+      ..moveTo(size.width / 2, size.height / 2)
+      ..setAngle(0);
+    final step = size.shortestSide / 2 / count * 2.2;
+    for (var i = 0; i < count; i++) {
+      _paint.color = _hue(i / count);
+      _line(p, canvas, step * i);
+      p.turnRight(turn);
+    }
+  }
+
+  // Three branches per frond, bracketed with save and restore.
+  void _fern(TurtleGraphicsPainter p, Canvas canvas, Size size) {
+    void frond(double length, int depth) {
+      if (depth == 0) return;
+      final t = depth / _depth;
+      _paint
+        ..strokeWidth = 0.5 + t * 2
+        ..color = Color.lerp(
+          const Color(0xFFB6FF6B),
+          const Color(0xFF1E8E4E),
+          t,
+        )!;
+      _line(p, canvas, length);
+      p.save();
+      p.turnLeft(28);
+      frond(length * 0.55, depth - 1);
+      p.restore();
+      p.save();
+      p.turnRight(28);
+      frond(length * 0.55, depth - 1);
+      p.restore();
+      frond(length * 0.82, depth - 1);
+    }
+
+    p
+      ..moveTo(size.width / 2, size.height - 8)
+      ..setAngle(-90);
+    frond(size.height * 0.2, _depth);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final max = _maxDepth[_art]!;
+    return Column(
+      spacing: 12,
+      children: [
+        _chips({for (final n in _names.values) n: n}, _names[_art]!, (n) {
+          setState(() {
+            _art = _names.entries.firstWhere((e) => e.value == n).key;
+            _depth = _defaultDepth[_art]!;
+            _sync();
+          });
+        }),
+        Row(
+          children: [
+            const SizedBox(width: 16),
+            const Text('Depth', style: TextStyle(color: Colors.white70)),
+            Expanded(
+              child: Slider(
+                value: _depth.toDouble(),
+                min: 1,
+                max: max.toDouble(),
+                divisions: max - 1,
+                label: '$_depth',
+                onChanged: (v) => setState(() => _depth = v.round()),
+              ),
+            ),
+            Text('$_depth', style: const TextStyle(color: Colors.white70)),
+            const SizedBox(width: 16),
+          ],
+        ),
+        RepaintBoundary(
+          child: CustomPaint(
+            size: const Size.square(320),
+            painter: TurtleGraphicsPainter(
+              onDrawing: _draw,
+              repaint: _animated ? _controller : null,
+            ),
+          ),
+        ),
+        Text(
+          '$_lineCount lines per frame',
+          style: const TextStyle(color: Colors.white54),
         ),
       ],
     );
