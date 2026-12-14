@@ -93,6 +93,8 @@ class _HomePageState extends State<HomePage> {
               const Center(child: ChakraLoadingIndicator()),
               const _Label('SlinkyLoadingIndicator'),
               const Center(child: SlinkyLoadingIndicator()),
+              const _Label('FractalCurve (L-system)'),
+              const _CurveGallery(),
               const _Label('TurtleGraphicsPainter'),
               const Center(child: _CustomArt()),
             ],
@@ -268,6 +270,80 @@ class _CustomArt extends StatelessWidget {
     return CustomPaint(
       size: const Size.square(120),
       painter: TurtleGraphicsPainter(onDrawing: _drawing),
+    );
+  }
+}
+
+class _CurveGallery extends StatefulWidget {
+  const _CurveGallery();
+
+  @override
+  State<_CurveGallery> createState() => _CurveGalleryState();
+}
+
+class _CurveGalleryState extends State<_CurveGallery> {
+  static const _presets = <String, (LSystem, int)>{
+    'Hilbert': (LSystem.hilbert, 5),
+    'Peano': (LSystem.peano, 3),
+    'Dragon': (LSystem.dragon, 11),
+    'Gosper': (LSystem.gosper, 4),
+    'Levy C': (LSystem.levyC, 12),
+    'Koch snowflake': (LSystem.kochSnowflake, 4),
+    'Sierpinski triangle': (LSystem.sierpinskiTriangle, 6),
+    'Sierpinski arrowhead': (LSystem.sierpinskiArrowhead, 6),
+    'Plant': (LSystem.plant, 5),
+  };
+
+  String _name = 'Hilbert';
+  int _iterations = 5;
+
+  @override
+  Widget build(BuildContext context) {
+    final preset = _presets[_name]!;
+    return Column(
+      spacing: 12,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          children: [
+            for (final name in _presets.keys)
+              ChoiceChip(
+                label: Text(name),
+                selected: name == _name,
+                onSelected: (_) => setState(() {
+                  _name = name;
+                  _iterations = _presets[name]!.$2;
+                }),
+              ),
+          ],
+        ),
+        Row(
+          children: [
+            const SizedBox(width: 16),
+            const Text('Iterations', style: TextStyle(color: Colors.white70)),
+            Expanded(
+              child: Slider(
+                value: _iterations.toDouble(),
+                min: 1,
+                max: (preset.$2 + 1).toDouble(),
+                divisions: preset.$2,
+                label: '$_iterations',
+                onChanged: (v) => setState(() => _iterations = v.round()),
+              ),
+            ),
+            Text('$_iterations', style: const TextStyle(color: Colors.white70)),
+            const SizedBox(width: 16),
+          ],
+        ),
+        FractalCurve(
+          system: preset.$1,
+          iterations: _iterations,
+          size: 300,
+          rainbow: true,
+          color: Colors.white,
+        ),
+      ],
     );
   }
 }

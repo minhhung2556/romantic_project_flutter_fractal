@@ -8,6 +8,7 @@ Create Fractal Art in Flutter with Turtle Graphics and mathematics. Use it to bu
 
 - `TurtleGraphicsPainter`: a `CustomPainter` based on [Turtle graphics](https://en.wikipedia.org/wiki/Turtle_graphics). Move, turn (in degrees) and draw lines or points.
 - `TurtleGraphicsCollection`: ready-made arts as an extension of the painter: spiral, Lévy C curve, Dragon curve, Koch curve, Sierpiński triangle and two-branch L-system tree.
+- `LSystem` and `FractalCurve`: a general L-system engine with ready-made Hilbert, Peano, Gosper, Dragon, Lévy C, Koch, Sierpiński and fractal plant presets, drawn by a widget that fits and animates the curve.
 - `FractalOrb`: a small animated dotted 3D orb with nine states (working, searching, solving, listening, connecting, weaving, composing, breathing, shaping), for loading and "thinking" states of AI or agent interfaces. Supports a custom color or a rainbow palette.
 - `ChakraLoadingIndicator` and `SlinkyLoadingIndicator`: animated loading indicators.
 - Battery friendly: every animated widget stops in the background and when the system asks for reduced motion, through [flutter_motion_gate](https://pub.dev/packages/flutter_motion_gate).
@@ -77,6 +78,19 @@ void _drawing(TurtleGraphicsPainter painter, Canvas canvas, Size size) {
   );
 }
 ```
+
+### Draw an L-system
+
+```dart
+const FractalCurve(
+  system: LSystem.hilbert,
+  iterations: 5,
+  size: 300,
+  rainbow: true,
+)
+```
+
+Define your own with `LSystem(axiom:, rules:, angle:)`. `expand` throws an `ArgumentError` when the result would pass 600000 symbols.
 
 ## Customization
 
