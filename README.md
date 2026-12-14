@@ -6,9 +6,14 @@ Create Fractal Art in Flutter with Turtle Graphics and mathematics. Use it to bu
 
 ## Features
 
-- `TurtleGraphicsPainter`: a `CustomPainter` based on [Turtle graphics](https://en.wikipedia.org/wiki/Turtle_graphics). Move, turn (in degrees) and draw lines or points.
-- `TurtleGraphicsCollection`: ready-made arts as an extension of the painter: spiral, Lévy C curve, Dragon curve, Koch curve, Sierpiński triangle and two-branch L-system tree.
+- `TurtleGraphicsPainter`: a `CustomPainter` based on [Turtle graphics](https://en.wikipedia.org/wiki/Turtle_graphics). Move, turn (in degrees), save and restore the turtle, and draw lines or points.
+- `TurtleGraphicsCollection`: ready-made arts as an extension of the painter: spiral and two-branch L-system tree. The recursive Lévy C, Dragon, Koch and Sierpiński methods are deprecated in favor of `FractalCurve`.
 - `LSystem` and `FractalCurve`: a general L-system engine with ready-made Hilbert, Peano, Gosper, Dragon, Lévy C, Koch, Sierpiński and fractal plant presets, drawn by a widget that fits and animates the curve.
+- `Ifs`, `StrangeAttractor`, `PointCloud` and `FractalPoints`: iterated function systems (Barnsley fern, Sierpiński, carpet, Vicsek, Koch, Dragon), the Hénon, Clifford, De Jong, Ikeda and Lorenz attractors and a sunflower spiral, drawn as one point batch.
+- `BlockSet` and `FractalBlocks`: Sierpiński carpet, Vicsek fractal and Cantor set.
+- `LineSet` and `FractalLines`: the times table circle (cardioid, nephroid), epicycloid, hypocycloid, spirograph, rose, Lissajous, Pythagoras tree, H-tree, Takagi curve, epitrochoid, cycloid, spirals, lemniscate, butterfly, superformula, Maurer rose, harmonograph, Apollonian gasket, Ford circles and the Farey diagram.
+- `BlockSet.pascalTriangle`: Pascal's triangle modulo n. `EscapeTimeFractal` also draws Multibrot, Phoenix, Celtic and Lyapunov sets.
+- `EscapeTimeFractal` and `FractalSetView`: Mandelbrot, Julia, Burning Ship, Tricorn and Newton sets, rendered off the UI thread.
 - `FractalOrb`: a small animated dotted 3D orb with nine states (working, searching, solving, listening, connecting, weaving, composing, breathing, shaping), for loading and "thinking" states of AI or agent interfaces. Supports a custom color or a rainbow palette.
 - `ChakraLoadingIndicator` and `SlinkyLoadingIndicator`: animated loading indicators.
 - Battery friendly: every animated widget stops in the background and when the system asks for reduced motion, through [flutter_motion_gate](https://pub.dev/packages/flutter_motion_gate).
@@ -62,21 +67,73 @@ CustomPaint(
 )
 ```
 
-### Draw a famous curve
+### Draw a fractal with a few turtle commands
+
+A turtle needs only `forward`, `turnLeft`, `turnRight` and, for branches, `save` and `restore`. This is a tree whose branch angle sways with an animation, with one reused `Paint` and about 500 lines per frame.
 
 ```dart
-void _drawing(TurtleGraphicsPainter painter, Canvas canvas, Size size) {
-  painter.moveTo(40, size.height / 2);
-  painter.drawKochCurve(
-    a: 120,
-    N: 4,
-    alpha: 60,
-    canvas: canvas,
-    size: size,
-    lineForward: (painter, canvas, size, a) =>
-        painter.drawLineForward(canvas, Paint()..color = Colors.cyan, a),
-  );
+void _tree(TurtleGraphicsPainter painter, Canvas canvas, Size size) {
+  final sway = math.sin(_controller.value * 2 * math.pi) * 6;
+  final paint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round;
+
+  void branch(double length, int depth) {
+    if (depth == 0) return;
+    paint
+      ..strokeWidth = depth * 0.5
+      ..color = Color.lerp(Colors.lightGreenAccent, Colors.brown, depth / 9)!;
+    painter.drawLineForward(canvas, paint, length);
+
+    painter.save();
+    painter.turnLeft(24 + sway);
+    branch(length * 0.78, depth - 1);
+    painter.restore();
+
+    painter.save();
+    painter.turnRight(24 - sway);
+    branch(length * 0.78, depth - 1);
+    painter.restore();
+  }
+
+  painter
+    ..moveTo(size.width / 2, size.height - 8)
+    ..setAngle(-90);
+  branch(size.height * 0.2, 9);
 }
+
+CustomPaint(
+  size: const Size.square(320),
+  painter: TurtleGraphicsPainter(onDrawing: _tree, repaint: _controller),
+)
+```
+
+`repaint` redraws the art on every animation tick without rebuilding the widget tree. The example app has a studio with four such arts (a swaying tree, a rainbow Koch snowflake, a turning star and a fern) and a depth slider that shows the line count.
+
+The recursive `drawCCurve`, `drawDragonCurve`, `drawKochCurve` and `drawSierpinskiTriangle` are deprecated. They draw one line per segment on every paint and now throw an `ArgumentError` for depths that would freeze a frame. `FractalCurve` computes the curve once and draws it with one draw call.
+
+### Draw a cardioid from a circle
+
+Put points on a circle and join point `i` to point `i * multiplier`. A multiplier of 2 gives a cardioid, 3 a nephroid, and fractional values give the shapes in between.
+
+```dart
+FractalLines(
+  lines: LineSet.timesTable(modulus: 300, multiplier: 2),
+  size: 300,
+  rainbow: true,
+)
+
+FractalLines(lines: LineSet.spirograph(outer: 8, inner: 5, pen: 6))
+FractalLines(lines: LineSet.hypocycloid(cusps: 4)) // astroid
+FractalLines(lines: LineSet.pythagorasTree(depth: 10))
+FractalLines(lines: LineSet.hTree(depth: 9))
+FractalLines(lines: LineSet.takagi())
+FractalLines(lines: LineSet.maurerRose(n: 6, step: 71))
+FractalLines(lines: LineSet.superformula(m: 5, n1: 0.6, n2: 1.4, n3: 1.4))
+FractalLines(lines: LineSet.apollonianGasket(depth: 5))
+FractalLines(lines: LineSet.apollonianGasket(symmetric: true))
+FractalLines(lines: LineSet.fordCircles(maxDenominator: 40))
+FractalLines(lines: LineSet.fareyDiagram(order: 12))
 ```
 
 ### Draw an L-system
@@ -90,7 +147,24 @@ const FractalCurve(
 )
 ```
 
-Define your own with `LSystem(axiom:, rules:, angle:)`. `expand` throws an `ArgumentError` when the result would pass 600000 symbols.
+Define your own with `LSystem(axiom:, rules:, angle:)`. `expand` throws an `ArgumentError` when the result would pass 600000 symbols. A curve above 100000 symbols is built in a background isolate, and the previous curve stays visible until the new one is ready.
+
+### Draw points, blocks and escape-time sets
+
+```dart
+FractalPoints(cloud: Ifs.fern.generate(points: 40000), size: 300)
+
+FractalPoints(cloud: StrangeAttractor.clifford.generate(), rainbow: true)
+
+FractalBlocks(blocks: BlockSet.sierpinskiCarpet(4), size: 300)
+
+FractalSetView(
+  fractal: const EscapeTimeFractal(EscapeTimeType.mandelbrot),
+  size: 300,
+)
+```
+
+`FractalSetView` shows the whole set by default. Set `centerX`, `centerY` and `viewWidth` to zoom, and raise `maxIterations` for more detail. `Ifs.generate` and `StrangeAttractor.generate` accept up to 2,000,000 points, and `BlockSet` up to 300,000 blocks.
 
 ## Customization
 

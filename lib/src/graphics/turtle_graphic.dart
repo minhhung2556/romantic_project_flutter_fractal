@@ -16,6 +16,7 @@ class TurtleGraphicsPainter extends CustomPainter {
   var _currentAngle = 0.0;
   var _currentPoint = Offset.zero;
   Offset? _temporaryPoint;
+  final List<(Offset, double)> _stack = [];
 
   /// [onDrawing] draw your own art.
   ///
@@ -48,6 +49,19 @@ class TurtleGraphicsPainter extends CustomPainter {
   /// Draw a line from the [currentPoint] to a point that translated [dx],[dy] from the [currentPoint] by current [canvas] and a single or dynamic [paint].
   void drawRelativeLineTo(Canvas canvas, Paint paint, double dx, double dy) {
     drawLineTo(canvas, paint, _currentPoint.dx + dx, _currentPoint.dy + dy);
+  }
+
+  /// Remembers the [currentPoint] and [currentAngle]. Call [restore] to return
+  /// to them. Use the pair around a branch of a tree or a bracketed L-system.
+  void save() => _stack.add((_currentPoint, _currentAngle));
+
+  /// Returns to the position and angle of the last [save]. Does nothing when
+  /// nothing is saved.
+  void restore() {
+    if (_stack.isEmpty) return;
+    final (point, angle) = _stack.removeLast();
+    _currentPoint = point;
+    _currentAngle = angle;
   }
 
   /// Set an [angle] in degree. Why do I use degree? because it's easy to read and understand, it helps you make art easier.
@@ -106,6 +120,8 @@ class TurtleGraphicsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // Every frame starts from a clean turtle.
+    _stack.clear();
     onDrawing(this, canvas, size);
   }
 

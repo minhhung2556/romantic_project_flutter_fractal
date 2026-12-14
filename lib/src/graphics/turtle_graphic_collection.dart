@@ -31,6 +31,9 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
   }
 
   /// Add a Lévy C curve. See [Wikipedia](https://en.wikipedia.org/wiki/L%C3%A9vy_C_curve)
+  @Deprecated(
+    'Use FractalCurve with LSystem.levyC. It is computed once and drawn with one draw call.',
+  )
   void drawCCurve({
     required double a,
     int N = 4,
@@ -44,6 +47,7 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
     )
     lineForward,
   }) {
+    _checkDepth(N, 18, 'drawCCurve');
     double aV2_2 = a * (math.sqrt(2) / 2);
     if (N > 1) {
       drawCCurve(
@@ -68,6 +72,9 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
   }
 
   /// Add a Dragon curve. See [Wikipedia](https://en.wikipedia.org/wiki/Dragon_curve)
+  @Deprecated(
+    'Use FractalCurve with LSystem.dragon. It is computed once and drawn with one draw call.',
+  )
   void drawDragonCurve({
     required double a,
     int N = 5,
@@ -82,6 +89,7 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
     )
     lineForward,
   }) {
+    _checkDepth(N, 18, 'drawDragonCurve');
     double aV2_2 = a * (math.sqrt(2) / 2);
     if (N > 1) {
       turnRight((-45 * dir).toDouble());
@@ -109,6 +117,9 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
   }
 
   /// Add a Koch snowflake curve. See [Wikipedia](https://en.wikipedia.org/wiki/Koch_snowflake)
+  @Deprecated(
+    'Use FractalCurve with LSystem.koch or LSystem.kochSnowflake. It is computed once and drawn with one draw call.',
+  )
   void drawKochCurve({
     required double a,
     int N = 4,
@@ -123,6 +134,7 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
     )
     lineForward,
   }) {
+    _checkDepth(N, 10, 'drawKochCurve');
     assert(alpha <= 60 && alpha >= -60);
     if (N > 1) {
       a /= 3;
@@ -167,6 +179,9 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
   }
 
   /// Add a Sierpiński triangle. See [Wikipedia](https://en.wikipedia.org/wiki/Sierpi%C5%84ski_triangle)
+  @Deprecated(
+    'Use FractalCurve with LSystem.sierpinskiTriangle, or FractalPoints with Ifs.sierpinskiTriangle.',
+  )
   void drawSierpinskiTriangle({
     required Offset p,
     required double a,
@@ -182,6 +197,7 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
     )
     lineForward,
   }) {
+    _checkDepth(N, 11, 'drawSierpinskiTriangle');
     if (N > 1) {
       a /= 2;
       double alpha = theta * kDegToRad;
@@ -252,6 +268,7 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
     )
     lineForward,
   }) {
+    _checkDepth(N, 18, 'drawTree2Branches');
     if (N > 1) {
       lineForward(this, canvas, size, a);
       turnRight(alpha1);
@@ -287,6 +304,18 @@ extension TurtleGraphicsCollection on TurtleGraphicsPainter {
       turnRight(alpha2);
     } else {
       lineForward(this, canvas, size, a);
+    }
+  }
+
+  /// Rejects a recursion [depth] above [max]. These methods draw one line per
+  /// segment on every paint, and the segment count grows exponentially.
+  void _checkDepth(int depth, int max, String method) {
+    if (depth > max) {
+      throw ArgumentError.value(
+        depth,
+        'N',
+        '$method supports N up to $max (more segments than a frame can draw)',
+      );
     }
   }
 }

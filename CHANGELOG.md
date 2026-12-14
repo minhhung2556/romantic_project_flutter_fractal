@@ -1,3 +1,23 @@
+## [3.4.0] - 15/12/2026
+
+* Add `PointCloud` and `FractalPoints`: draw large point sets with one draw call, with an optional rainbow gradient and a reveal animation that stops with `MotionGate` and shows the finished picture on reduced motion.
+* Add `Ifs`: iterated function systems drawn by the chaos game, with Barnsley fern, Sierpiński triangle, Sierpiński carpet, Vicsek, Koch and Dragon presets.
+* Add `StrangeAttractor`: Hénon, Clifford, De Jong, Ikeda and Lorenz attractors.
+* Add `PointCloud.phyllotaxis`: a sunflower spiral from the golden angle.
+* Add `BlockSet` and `FractalBlocks`: Sierpiński carpet, Vicsek fractal and Cantor set drawn as one triangle batch.
+* Add `EscapeTimeFractal` and `FractalSetView`: Mandelbrot, Julia, Burning Ship, Tricorn and Newton sets with smooth coloring, rendered off the UI thread, with zoom and iteration control.
+* Add `LineSet` and `FractalLines`: the times table circle (a cardioid at multiplier 2, a nephroid at 3), cardioid, limaçon, nephroid, epicycloid, hypocycloid (astroid), spirograph, rose and Lissajous figures, drawn as one line batch with a reveal animation that stops with `MotionGate`.
+* Add `LineSet` curves related to the cardioid: epitrochoid, cycloid, Archimedean and logarithmic spirals, involute of a circle, lemniscate, butterfly curve, superformula, Maurer rose and harmonograph.
+* Add `LineSet.apollonianGasket` (classic and symmetric start), `LineSet.fordCircles` and `LineSet.fareyDiagram`: circle packings built from Descartes' circle theorem and from fractions.
+* Add variants: `BlockSet.vicsekCross` and `BlockSet.cantorDust`; the `LSystem` presets `kochAntiSnowflake`, `quadraticKochIsland`, `terdragon`, `moore` and `sierpinskiCurve`; the multicorn and magnet sets in `EscapeTimeType`; and `EscapeTimeFractal.lyapunovSequence` to change the Lyapunov pattern.
+* Add `LineSet.pythagorasTree`, `LineSet.hTree` and `LineSet.takagi` (blancmange curve), `BlockSet.pascalTriangle` (Pascal's triangle modulo n) and the `LSystem.minkowskiSausage` preset.
+* Add the Multibrot, Phoenix, Celtic and Lyapunov sets to `EscapeTimeType`, with `EscapeTimeFractal.power` for the Multibrot exponent.
+* Add `TurtleGraphicsPainter.save` and `restore` to branch without tracking the position and angle by hand.
+* Deprecate the recursive `drawCCurve`, `drawDragonCurve`, `drawKochCurve` and `drawSierpinskiTriangle` in favor of `FractalCurve`, and make all recursive turtle methods throw an `ArgumentError` for depths that would freeze a frame.
+* `FractalCurve` builds curves above 100000 symbols in a background isolate and keeps the previous curve on screen meanwhile. Add `LSystem.estimateSymbols`.
+* Add tests for the new math and widgets.
+* Example: galleries with pickers, level, iteration and zoom controls, and a circle and cardioid gallery, a turtle studio with a swaying tree, a rainbow Koch snowflake, a turning star and a fern.
+
 ## [3.3.0] - 14/12/2026
 
 * Add `LSystem`: a general Lindenmayer system with brackets, move symbols and an expansion limit, plus presets for Koch, Koch snowflake, Lévy C, Dragon, Sierpiński triangle, Sierpiński arrowhead, Gosper, Hilbert, Peano and a fractal plant.
