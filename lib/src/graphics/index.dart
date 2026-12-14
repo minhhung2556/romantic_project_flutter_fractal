@@ -5,3 +5,4 @@ export 'ifs.dart';
 export 'strange_attractor.dart';
 export 'block_fractals.dart';
 export 'escape_time.dart';
+export 'line_set.dart';

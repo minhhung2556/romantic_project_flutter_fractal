@@ -17,6 +17,22 @@ enum EscapeTimeType {
 
   /// Newton's method on `z^3 - 1`, colored by the root it reaches.
   newton,
+
+  /// `z = z^power + c`, with `c` the pixel. The power is
+  /// [EscapeTimeFractal.power].
+  multibrot,
+
+  /// `z = z^2 + c + p * previous z`, with `z` the pixel: a Julia set with
+  /// memory.
+  phoenix,
+
+  /// Like Mandelbrot, with `|re|` of the square taken: a set with a lace edge.
+  celtic,
+
+  /// The Lyapunov fractal of the logistic map `x = r x (1 - x)`, where `r`
+  /// follows the sequence `AB` and the pixel gives `A` and `B`. Order shows
+  /// as color and chaos as black.
+  lyapunov,
 }
 
 /// An escape time fractal rendered to RGBA pixels.
@@ -36,7 +52,12 @@ class EscapeTimeFractal {
     this.maxIterations = 120,
     this.juliaReal = -0.8,
     this.juliaImaginary = 0.156,
-  }) : assert(maxIterations > 0);
+    this.power = 3,
+  }) : assert(maxIterations > 0),
+       assert(power >= 2 && power <= 8);
+
+  /// The exponent of the [EscapeTimeType.multibrot] set, from 2 to 8.
+  final int power;
 
   /// The view that shows the whole set: `(centerX, centerY, width)`.
   (double, double, double) get defaultView => switch (type) {
@@ -45,6 +66,10 @@ class EscapeTimeFractal {
     EscapeTimeType.burningShip => (-0.45, -0.5, 3.6),
     EscapeTimeType.tricorn => (-0.3, 0, 3.6),
     EscapeTimeType.newton => (0, 0, 3),
+    EscapeTimeType.multibrot => (0, 0, 3),
+    EscapeTimeType.phoenix => (0, 0, 3),
+    EscapeTimeType.celtic => (-0.5, 0, 3.6),
+    EscapeTimeType.lyapunov => (3, 3, 2),
   };
 
   static final Uint8List _palette = _buildPalette();
@@ -99,6 +124,8 @@ class EscapeTimeFractal {
         out[o + 3] = 255;
         if (type == EscapeTimeType.newton) {
           _newton(re, im, out, o);
+        } else if (type == EscapeTimeType.lyapunov) {
+          _lyapunov(re, im, out, o);
         } else {
           _escape(re, im, out, o);
         }
@@ -115,6 +142,14 @@ class EscapeTimeFractal {
         zi = im;
         cr = juliaReal;
         ci = juliaImaginary;
+      case EscapeTimeType.phoenix:
+        zr = re;
+        zi = im;
+        cr = 0.5667;
+        ci = 0;
+      case EscapeTimeType.multibrot:
+        zr = 0;
+        zi = 0;
       case EscapeTimeType.mandelbrot:
         // Points of the main cardioid and the period 2 bulb never escape.
         final q = (re - 0.25) * (re - 0.25) + im * im;
@@ -126,6 +161,7 @@ class EscapeTimeFractal {
         break;
     }
     var i = 0;
+    var pr = 0.0, pi = 0.0; // previous z, for the phoenix set
     var r2 = zr * zr + zi * zi;
     while (r2 <= 256 && i < maxIterations) {
       final double nr, ni;
@@ -137,10 +173,27 @@ class EscapeTimeFractal {
         case EscapeTimeType.tricorn:
           nr = zr * zr - zi * zi + cr;
           ni = -2 * zr * zi + ci;
+        case EscapeTimeType.celtic:
+          nr = (zr * zr - zi * zi).abs() + cr;
+          ni = 2 * zr * zi + ci;
+        case EscapeTimeType.phoenix:
+          nr = zr * zr - zi * zi + cr - 0.5 * pr;
+          ni = 2 * zr * zi + ci - 0.5 * pi;
+        case EscapeTimeType.multibrot:
+          var ar = zr, ai = zi;
+          for (var k = 1; k < power; k++) {
+            final t = ar * zr - ai * zi;
+            ai = ar * zi + ai * zr;
+            ar = t;
+          }
+          nr = ar + cr;
+          ni = ai + ci;
         default:
           nr = zr * zr - zi * zi + cr;
           ni = 2 * zr * zi + ci;
       }
+      pr = zr;
+      pi = zi;
       zr = nr;
       zi = ni;
       r2 = zr * zr + zi * zi;
@@ -152,6 +205,30 @@ class EscapeTimeFractal {
     out[o] = _palette[3 * index];
     out[o + 1] = _palette[3 * index + 1];
     out[o + 2] = _palette[3 * index + 2];
+  }
+
+  void _lyapunov(double a, double b, Uint8List out, int o) {
+    if (a <= 0 || b <= 0 || a > 4 || b > 4) return;
+    var x = 0.5;
+    var sum = 0.0;
+    final steps = maxIterations;
+    // Let the orbit settle, then average the log of the slope.
+    for (var i = 0; i < 20; i++) {
+      final r = i.isEven ? a : b;
+      x = r * x * (1 - x);
+    }
+    for (var i = 0; i < steps; i++) {
+      final r = i.isEven ? a : b;
+      x = r * x * (1 - x);
+      final d = (r * (1 - 2 * x)).abs();
+      sum += math.log(d < 1e-12 ? 1e-12 : d);
+    }
+    final lambda = sum / steps;
+    if (lambda >= 0) return;
+    final t = math.min(-lambda * 2, 1.0);
+    out[o] = (30 + 225 * (1 - t)).round();
+    out[o + 1] = (80 + 175 * t).round();
+    out[o + 2] = (255 * (0.4 + 0.6 * t)).round();
   }
 
   void _newton(double re, double im, Uint8List out, int o) {

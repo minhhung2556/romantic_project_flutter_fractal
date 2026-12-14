@@ -73,6 +73,13 @@ class LSystem {
     angle: 60,
   );
 
+  /// Minkowski sausage, a closed curve of dimension 1.5.
+  static const minkowskiSausage = LSystem(
+    axiom: 'F+F+F+F',
+    rules: {'F': 'F+F-F-FF+F+F-F'},
+    angle: 90,
+  );
+
   /// Levy C curve.
   static const levyC = LSystem(axiom: 'F', rules: {'F': '+F--F+'}, angle: 45);
 

@@ -5,3 +5,4 @@ export 'fractal_curve.dart';
 export 'fractal_points.dart';
 export 'fractal_blocks.dart';
 export 'fractal_set_view.dart';
+export 'fractal_lines.dart';
