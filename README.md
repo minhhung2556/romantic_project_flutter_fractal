@@ -11,6 +11,8 @@ Create Fractal Art in Flutter with Turtle Graphics and mathematics. Use it to bu
 - `LSystem` and `FractalCurve`: a general L-system engine with ready-made Hilbert, Peano, Gosper, Dragon, Lévy C, Koch, Sierpiński and fractal plant presets, drawn by a widget that fits and animates the curve.
 - `Ifs`, `StrangeAttractor`, `PointCloud` and `FractalPoints`: iterated function systems (Barnsley fern, Sierpiński, carpet, Vicsek, Koch, Dragon), the Hénon, Clifford, De Jong, Ikeda and Lorenz attractors and a sunflower spiral, drawn as one point batch.
 - `BlockSet` and `FractalBlocks`: Sierpiński carpet, Vicsek fractal and Cantor set.
+- `LineSet` and `FractalLines`: the times table circle (cardioid, nephroid), epicycloid, hypocycloid, spirograph, rose, Lissajous, Pythagoras tree, H-tree and Takagi curve.
+- `BlockSet.pascalTriangle`: Pascal's triangle modulo n. `EscapeTimeFractal` also draws Multibrot, Phoenix, Celtic and Lyapunov sets.
 - `EscapeTimeFractal` and `FractalSetView`: Mandelbrot, Julia, Burning Ship, Tricorn and Newton sets, rendered off the UI thread.
 - `FractalOrb`: a small animated dotted 3D orb with nine states (working, searching, solving, listening, connecting, weaving, composing, breathing, shaping), for loading and "thinking" states of AI or agent interfaces. Supports a custom color or a rainbow palette.
 - `ChakraLoadingIndicator` and `SlinkyLoadingIndicator`: animated loading indicators.
@@ -109,6 +111,24 @@ CustomPaint(
 `repaint` redraws the art on every animation tick without rebuilding the widget tree. The example app has a studio with four such arts (a swaying tree, a rainbow Koch snowflake, a turning star and a fern) and a depth slider that shows the line count.
 
 The recursive `drawCCurve`, `drawDragonCurve`, `drawKochCurve` and `drawSierpinskiTriangle` are deprecated. They draw one line per segment on every paint and now throw an `ArgumentError` for depths that would freeze a frame. `FractalCurve` computes the curve once and draws it with one draw call.
+
+### Draw a cardioid from a circle
+
+Put points on a circle and join point `i` to point `i * multiplier`. A multiplier of 2 gives a cardioid, 3 a nephroid, and fractional values give the shapes in between.
+
+```dart
+FractalLines(
+  lines: LineSet.timesTable(modulus: 300, multiplier: 2),
+  size: 300,
+  rainbow: true,
+)
+
+FractalLines(lines: LineSet.spirograph(outer: 8, inner: 5, pen: 6))
+FractalLines(lines: LineSet.hypocycloid(cusps: 4)) // astroid
+FractalLines(lines: LineSet.pythagorasTree(depth: 10))
+FractalLines(lines: LineSet.hTree(depth: 9))
+FractalLines(lines: LineSet.takagi())
+```
 
 ### Draw an L-system
 

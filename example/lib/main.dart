@@ -45,9 +45,51 @@ class _HomePageState extends State<HomePage> {
   double _speed = 1;
   bool _paused = false;
   int _selected = 0;
+  String _demo = 'FractalOrb';
 
   @override
   Widget build(BuildContext context) {
+    // One demo at a time: only the selected one is built, so nothing else
+    // animates or paints.
+    final demos = <String, Widget Function()>{
+      'FractalOrb': () => Column(
+        spacing: 24,
+        children: [
+          _controls(),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final state in FractalOrbState.values)
+                _OrbCard(
+                  state: state,
+                  color: _palette[_selected].$1,
+                  rainbow: _palette[_selected].$2,
+                  speed: _speed,
+                  paused: _paused,
+                ),
+            ],
+          ),
+        ],
+      ),
+      'Loading indicators': () => const Column(
+        spacing: 24,
+        children: [
+          _Label('ChakraLoadingIndicator'),
+          ChakraLoadingIndicator(),
+          _Label('SlinkyLoadingIndicator'),
+          SlinkyLoadingIndicator(),
+        ],
+      ),
+      'L-system curves': () => const _CurveGallery(),
+      'Points': () => const _PointsGallery(),
+      'Blocks': () => const _BlocksGallery(),
+      'Circles and curves': () => const _CircleGallery(),
+      'Escape time': () => const _SetGallery(),
+      'Turtle studio': () => const _TurtleStudio(),
+      'Turtle mandala': () => const Center(child: _CustomArt()),
+    };
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: PreferredSize(
@@ -68,47 +110,22 @@ class _HomePageState extends State<HomePage> {
       // motion and the app going to the background all close it.
       body: MotionGate(
         enabled: !_paused,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 24,
-            children: [
-              const _Label('FractalOrb'),
-              _controls(),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final state in FractalOrbState.values)
-                    _OrbCard(
-                      state: state,
-                      color: _palette[_selected].$1,
-                      rainbow: _palette[_selected].$2,
-                      speed: _speed,
-                      paused: _paused,
-                    ),
-                ],
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: _chips(demos, _demo, (n) => setState(() => _demo = n)),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: KeyedSubtree(
+                  key: ValueKey(_demo),
+                  child: demos[_demo]!(),
+                ),
               ),
-              const _Label('ChakraLoadingIndicator'),
-              const Center(child: ChakraLoadingIndicator()),
-              const _Label('SlinkyLoadingIndicator'),
-              const Center(child: SlinkyLoadingIndicator()),
-              const _Label('FractalCurve (L-system)'),
-              const _CurveGallery(),
-              const _Label('FractalPoints (IFS, attractors, phyllotaxis)'),
-              const _PointsGallery(),
-              const _Label('FractalBlocks (carpet, Vicsek, Cantor)'),
-              const _BlocksGallery(),
-              const _Label('FractalSetView (Mandelbrot, Julia, Newton)'),
-              const _SetGallery(),
-              const _Label('TurtleGraphicsPainter studio'),
-              const _TurtleStudio(),
-              const _Label('TurtleGraphicsPainter'),
-              const Center(child: _CustomArt()),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -249,25 +266,66 @@ class _Label extends StatelessWidget {
 }
 
 /// A custom art drawn with [TurtleGraphicsPainter].
+/// A mandala built only from turtle commands: twelve fractal sprigs around a
+/// center, each one a binary tree drawn with save and restore, plus a ring of
+/// dots drawn by a spiral. Static, so it costs one paint.
 class _CustomArt extends StatelessWidget {
   const _CustomArt();
 
-  void _drawing(TurtleGraphicsPainter painter, Canvas canvas, Size size) {
-    final colors = RomanticColor.rainbowColorList(36);
-    var i = 0;
-    painter.moveToPoint(size.center(Offset.zero));
-    painter.drawSpiralByRadius(
+  static const _petals = 12;
+  static const _depth = 6;
+
+  void _sprig(
+    TurtleGraphicsPainter t,
+    Canvas canvas,
+    Paint paint,
+    int depth,
+    double length,
+  ) {
+    paint.strokeWidth = 0.6 + depth * 0.35;
+    t.drawLineForward(canvas, paint, length);
+    if (depth == 0) return;
+    for (final turn in [-28.0, 28.0]) {
+      t.save();
+      t.turnLeft(turn);
+      _sprig(t, canvas, paint, depth - 1, length * 0.68);
+      t.restore();
+    }
+    // A short center branch keeps the sprig dense.
+    t.save();
+    _sprig(t, canvas, paint, depth - 1, length * 0.5);
+    t.restore();
+  }
+
+  void _drawing(TurtleGraphicsPainter t, Canvas canvas, Size size) {
+    final colors = RomanticColor.rainbowColorList(_petals);
+    final center = size.center(Offset.zero);
+    final unit = size.shortestSide / 9;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < _petals; i++) {
+      paint.color = colors[i].withValues(alpha: 0.9);
+      t.moveToPoint(center);
+      t.setAngle(i * 360 / _petals);
+      t.forward(unit * 0.6);
+      _sprig(t, canvas, paint, _depth, unit * 1.3);
+    }
+    final dots = RomanticColor.rainbowColorList(48);
+    var n = 0;
+    t.moveToPoint(center);
+    t.drawSpiralByRadius(
       alpha: 10,
-      radius: 4,
-      count: 36,
-      deltaRadius: 1.2,
+      radius: 3,
+      count: 48,
+      deltaRadius: 0.6,
       deltaAlpha: 0.5,
       drawDot: (canvas, size) {
-        painter.drawPoint(
+        t.drawPoint(
           canvas,
-          Paint()..color = colors[i++ % colors.length],
-          painter.currentPoint,
-          3,
+          Paint()..color = dots[n++ % dots.length],
+          t.currentPoint,
+          2.5,
         );
       },
       canvas: canvas,
@@ -278,7 +336,7 @@ class _CustomArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      size: const Size.square(120),
+      size: const Size.square(360),
       painter: TurtleGraphicsPainter(onDrawing: _drawing),
     );
   }
@@ -301,6 +359,7 @@ class _CurveGalleryState extends State<_CurveGallery> {
     'Koch snowflake': (LSystem.kochSnowflake, 4),
     'Sierpinski triangle': (LSystem.sierpinskiTriangle, 6),
     'Sierpinski arrowhead': (LSystem.sierpinskiArrowhead, 6),
+    'Minkowski sausage': (LSystem.minkowskiSausage, 3),
     'Plant': (LSystem.plant, 5),
   };
 
@@ -430,16 +489,28 @@ class _BlocksGalleryState extends State<_BlocksGallery> {
     'Sierpinski carpet': 4,
     'Vicsek': 5,
     'Cantor set': 7,
+    'Pascal mod 2': 8,
+    'Pascal mod 3': 5,
   };
 
   String _name = 'Sierpinski carpet';
   int _level = 3;
 
-  BlockSet get _blocks => switch (_name) {
-    'Vicsek' => BlockSet.vicsek(_level),
-    'Cantor set' => BlockSet.cantor(_level),
-    _ => BlockSet.sierpinskiCarpet(_level),
-  };
+  // Built once per choice, so the painter keeps its cached vertices.
+  late BlockSet _blocks = BlockSet.sierpinskiCarpet(_level);
+
+  void _rebuild() {
+    _blocks = switch (_name) {
+      'Vicsek' => BlockSet.vicsek(_level),
+      'Cantor set' => BlockSet.cantor(_level),
+      'Pascal mod 2' => BlockSet.pascalTriangle(1 << _level),
+      'Pascal mod 3' => BlockSet.pascalTriangle(
+        math.pow(3, _level).toInt(),
+        modulus: 3,
+      ),
+      _ => BlockSet.sierpinskiCarpet(_level),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -451,6 +522,7 @@ class _BlocksGalleryState extends State<_BlocksGallery> {
           setState(() {
             _name = n;
             _level = (_level).clamp(0, _kinds[n]!);
+            _rebuild();
           });
         }),
         Row(
@@ -464,7 +536,10 @@ class _BlocksGalleryState extends State<_BlocksGallery> {
                 max: max.toDouble(),
                 divisions: max,
                 label: '$_level',
-                onChanged: (v) => setState(() => _level = v.round()),
+                onChanged: (v) => setState(() {
+                  _level = v.round();
+                  _rebuild();
+                }),
               ),
             ),
             Text('$_level', style: const TextStyle(color: Colors.white70)),
@@ -491,6 +566,10 @@ class _SetGalleryState extends State<_SetGallery> {
     'Burning Ship': EscapeTimeType.burningShip,
     'Tricorn': EscapeTimeType.tricorn,
     'Newton': EscapeTimeType.newton,
+    'Multibrot': EscapeTimeType.multibrot,
+    'Phoenix': EscapeTimeType.phoenix,
+    'Celtic': EscapeTimeType.celtic,
+    'Lyapunov': EscapeTimeType.lyapunov,
   };
 
   String _name = 'Mandelbrot';
@@ -800,6 +879,102 @@ class _TurtleStudioState extends State<_TurtleStudio>
         Text(
           '$_lineCount lines per frame',
           style: const TextStyle(color: Colors.white54),
+        ),
+      ],
+    );
+  }
+}
+
+class _CircleGallery extends StatefulWidget {
+  const _CircleGallery();
+
+  @override
+  State<_CircleGallery> createState() => _CircleGalleryState();
+}
+
+class _CircleGalleryState extends State<_CircleGallery> {
+  static const _names = <String, int>{
+    'Times table (cardioid)': 0,
+    'Cardioid': 1,
+    'Limaçon': 2,
+    'Nephroid': 3,
+    'Epicycloid': 4,
+    'Astroid': 5,
+    'Spirograph': 6,
+    'Rose': 7,
+    'Lissajous': 8,
+    'Pythagoras tree': 9,
+    'H-tree': 10,
+    'Takagi': 11,
+  };
+
+  String _name = 'Times table (cardioid)';
+  double _multiplier = 2;
+  late LineSet _lines = LineSet.timesTable();
+
+  void _rebuild() {
+    _lines = switch (_names[_name]) {
+      0 => LineSet.timesTable(modulus: 300, multiplier: _multiplier),
+      1 => LineSet.cardioid(),
+      2 => LineSet.limacon(),
+      3 => LineSet.nephroid(),
+      4 => LineSet.epicycloid(cusps: _multiplier.round()),
+      5 => LineSet.hypocycloid(cusps: _multiplier.round().clamp(3, 12)),
+      6 => LineSet.spirograph(outer: 8, inner: _multiplier.round().clamp(1, 7)),
+      7 => LineSet.rose(numerator: _multiplier.round()),
+      9 => LineSet.pythagorasTree(depth: _multiplier.round()),
+      10 => LineSet.hTree(depth: _multiplier.round()),
+      11 => LineSet.takagi(terms: _multiplier.round()),
+      _ => LineSet.lissajous(a: _multiplier.round(), b: 2),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final times = _names[_name] == 0;
+    return Column(
+      spacing: 12,
+      children: [
+        _chips(_names, _name, (n) {
+          setState(() {
+            _name = n;
+            _multiplier = _names[n] == 0 ? 2 : 5;
+            _rebuild();
+          });
+        }),
+        if (![1, 2, 3].contains(_names[_name]))
+          Row(
+            children: [
+              const SizedBox(width: 16),
+              Text(
+                times ? 'Multiplier' : 'Parameter',
+                style: const TextStyle(color: Colors.white70),
+              ),
+              Expanded(
+                child: Slider(
+                  value: _multiplier,
+                  min: times ? 1 : 3,
+                  max: times ? 10 : 12,
+                  divisions: times ? 180 : 9,
+                  label: _multiplier.toStringAsFixed(times ? 2 : 0),
+                  onChanged: (v) => setState(() {
+                    _multiplier = v;
+                    _rebuild();
+                  }),
+                ),
+              ),
+              Text(
+                _multiplier.toStringAsFixed(times ? 2 : 0),
+                style: const TextStyle(color: Colors.white70),
+              ),
+              const SizedBox(width: 16),
+            ],
+          ),
+        FractalLines(
+          lines: _lines,
+          size: 320,
+          rainbow: true,
+          drawDuration: times ? Duration.zero : const Duration(seconds: 2),
         ),
       ],
     );

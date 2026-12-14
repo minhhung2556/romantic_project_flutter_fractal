@@ -6,11 +6,14 @@
 * Add `PointCloud.phyllotaxis`: a sunflower spiral from the golden angle.
 * Add `BlockSet` and `FractalBlocks`: Sierpiński carpet, Vicsek fractal and Cantor set drawn as one triangle batch.
 * Add `EscapeTimeFractal` and `FractalSetView`: Mandelbrot, Julia, Burning Ship, Tricorn and Newton sets with smooth coloring, rendered off the UI thread, with zoom and iteration control.
+* Add `LineSet` and `FractalLines`: the times table circle (a cardioid at multiplier 2, a nephroid at 3), cardioid, limaçon, nephroid, epicycloid, hypocycloid (astroid), spirograph, rose and Lissajous figures, drawn as one line batch with a reveal animation that stops with `MotionGate`.
+* Add `LineSet.pythagorasTree`, `LineSet.hTree` and `LineSet.takagi` (blancmange curve), `BlockSet.pascalTriangle` (Pascal's triangle modulo n) and the `LSystem.minkowskiSausage` preset.
+* Add the Multibrot, Phoenix, Celtic and Lyapunov sets to `EscapeTimeType`, with `EscapeTimeFractal.power` for the Multibrot exponent.
 * Add `TurtleGraphicsPainter.save` and `restore` to branch without tracking the position and angle by hand.
 * Deprecate the recursive `drawCCurve`, `drawDragonCurve`, `drawKochCurve` and `drawSierpinskiTriangle` in favor of `FractalCurve`, and make all recursive turtle methods throw an `ArgumentError` for depths that would freeze a frame.
 * `FractalCurve` builds curves above 100000 symbols in a background isolate and keeps the previous curve on screen meanwhile. Add `LSystem.estimateSymbols`.
 * Add tests for the new math and widgets.
-* Example: galleries with pickers, level, iteration and zoom controls, and a turtle studio with a swaying tree, a rainbow Koch snowflake, a turning star and a fern.
+* Example: galleries with pickers, level, iteration and zoom controls, and a circle and cardioid gallery, a turtle studio with a swaying tree, a rainbow Koch snowflake, a turning star and a fern.
 
 ## [3.3.0] - 14/12/2026
 
