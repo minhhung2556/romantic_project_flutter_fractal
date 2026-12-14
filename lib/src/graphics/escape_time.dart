@@ -33,6 +33,14 @@ enum EscapeTimeType {
   /// follows the sequence `AB` and the pixel gives `A` and `B`. Order shows
   /// as color and chaos as black.
   lyapunov,
+
+  /// `z = conj(z)^power + c`, with `c` the pixel: the tricorn with a higher
+  /// power. The power is [EscapeTimeFractal.power].
+  multicorn,
+
+  /// The magnet fractal: `z = ((z^2 + c - 1) / (2z + c - 2))^2`. Points that
+  /// settle on 1 stay black, the rest color by the escape time.
+  magnet,
 }
 
 /// An escape time fractal rendered to RGBA pixels.
@@ -53,8 +61,15 @@ class EscapeTimeFractal {
     this.juliaReal = -0.8,
     this.juliaImaginary = 0.156,
     this.power = 3,
+    this.lyapunovSequence = 'AB',
   }) : assert(maxIterations > 0),
-       assert(power >= 2 && power <= 8);
+       assert(power >= 2 && power <= 8),
+       assert(lyapunovSequence.length > 0);
+
+  /// The pattern of the [EscapeTimeType.lyapunov] set: each `A` uses the first
+  /// pixel value for the rate and each other letter uses the second. Try
+  /// `AB`, `AAB`, `ABB` or `BBBBBBAAAAAA`.
+  final String lyapunovSequence;
 
   /// The exponent of the [EscapeTimeType.multibrot] set, from 2 to 8.
   final int power;
@@ -70,6 +85,8 @@ class EscapeTimeFractal {
     EscapeTimeType.phoenix => (0, 0, 3),
     EscapeTimeType.celtic => (-0.5, 0, 3.6),
     EscapeTimeType.lyapunov => (3, 3, 2),
+    EscapeTimeType.multicorn => (0, 0, 3.4),
+    EscapeTimeType.magnet => (1, 0, 5),
   };
 
   static final Uint8List _palette = _buildPalette();
@@ -148,6 +165,8 @@ class EscapeTimeFractal {
         cr = 0.5667;
         ci = 0;
       case EscapeTimeType.multibrot:
+      case EscapeTimeType.multicorn:
+      case EscapeTimeType.magnet:
         zr = 0;
         zi = 0;
       case EscapeTimeType.mandelbrot:
@@ -179,6 +198,26 @@ class EscapeTimeFractal {
         case EscapeTimeType.phoenix:
           nr = zr * zr - zi * zi + cr - 0.5 * pr;
           ni = 2 * zr * zi + ci - 0.5 * pi;
+        case EscapeTimeType.magnet:
+          // ((z^2 + c - 1) / (2z + c - 2))^2
+          final tr = zr * zr - zi * zi + cr - 1, ti = 2 * zr * zi + ci;
+          final br = 2 * zr + cr - 2, bi = 2 * zi + ci;
+          final den = br * br + bi * bi;
+          if (den < 1e-20) return;
+          final qr = (tr * br + ti * bi) / den, qi = (ti * br - tr * bi) / den;
+          nr = qr * qr - qi * qi;
+          ni = 2 * qr * qi;
+          final dr = nr - 1;
+          if (dr * dr + ni * ni < 1e-8) return;
+        case EscapeTimeType.multicorn:
+          var ar = zr, ai = -zi;
+          for (var k = 1; k < power; k++) {
+            final t = ar * zr + ai * zi;
+            ai = ai * zr - ar * zi;
+            ar = t;
+          }
+          nr = ar + cr;
+          ni = ai + ci;
         case EscapeTimeType.multibrot:
           var ar = zr, ai = zi;
           for (var k = 1; k < power; k++) {
@@ -213,12 +252,14 @@ class EscapeTimeFractal {
     var sum = 0.0;
     final steps = maxIterations;
     // Let the orbit settle, then average the log of the slope.
+    final seq = lyapunovSequence;
+    double rate(int i) => seq.codeUnitAt(i % seq.length) == 0x41 ? a : b;
     for (var i = 0; i < 20; i++) {
-      final r = i.isEven ? a : b;
+      final r = rate(i);
       x = r * x * (1 - x);
     }
     for (var i = 0; i < steps; i++) {
-      final r = i.isEven ? a : b;
+      final r = rate(i);
       x = r * x * (1 - x);
       final d = (r * (1 - 2 * x)).abs();
       sum += math.log(d < 1e-12 ? 1e-12 : d);

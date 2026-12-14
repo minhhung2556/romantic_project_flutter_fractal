@@ -24,10 +24,22 @@ class BlockSet {
     (0, 0), (1, 0), (2, 0), (0, 1), (2, 1), (0, 2), (1, 2), (2, 2), //
   ]);
 
-  /// The Vicsek fractal (a plus sign that repeats) after [level] steps:
-  /// `5^level` squares.
+  /// The Vicsek fractal in its saltire form (an X that repeats) after [level]
+  /// steps: `5^level` squares. See [BlockSet.vicsekCross] for the plus form.
   factory BlockSet.vicsek(int level) => _grid(level, const [
     (0, 0), (2, 0), (1, 1), (0, 2), (2, 2), //
+  ]);
+
+  /// The Vicsek fractal in its cross form (a plus sign that repeats) after
+  /// [level] steps: `5^level` squares.
+  factory BlockSet.vicsekCross(int level) => _grid(level, const [
+    (1, 0), (0, 1), (1, 1), (2, 1), (1, 2), //
+  ]);
+
+  /// Cantor dust after [level] steps: the corner squares of a grid that
+  /// repeats, `4^level` squares in all.
+  factory BlockSet.cantorDust(int level) => _grid(level, const [
+    (0, 0), (2, 0), (0, 2), (2, 2), //
   ]);
 
   /// The Cantor set after [level] steps, one row per step from the top.

@@ -456,6 +456,169 @@ class LineSet {
         samples: samples,
       );
 
+  /// The Apollonian gasket: circles that touch in threes, packed inside a
+  /// bigger circle until the gaps are tiny. It starts from an outer circle and
+  /// three inner ones, then fills each gap with the one circle that touches
+  /// its three neighbours (Descartes' circle theorem).
+  ///
+  /// [depth] (1 to 7) sets how many times the gaps are filled. With
+  /// [symmetric] the three first circles are equal, otherwise the classic
+  /// start of two big circles and one on top is used. Circles smaller than
+  /// [minRadius] (relative to the outer circle) are skipped.
+  factory LineSet.apollonianGasket({
+    int depth = 5,
+    bool symmetric = false,
+    double minRadius = 0.004,
+  }) {
+    if (depth < 1 || depth > 7) {
+      throw ArgumentError.value(depth, 'depth', 'Must be in 1..7');
+    }
+    if (minRadius <= 0 || minRadius >= 1) {
+      throw ArgumentError.value(minRadius, 'minRadius', 'Must be in (0, 1)');
+    }
+    // A circle is kept as (bend, bend * x, bend * y). The fourth circle of a
+    // touching set is then a plain linear sum: 2 (a + b + c) - d.
+    final List<List<double>> start;
+    if (symmetric) {
+      const bend = 1 + 2 / 1.7320508075688772;
+      const ring = 1 - 1 / bend;
+      start = [
+        [-1, 0, 0],
+        for (var i = 0; i < 3; i++)
+          [
+            bend,
+            bend * ring * math.cos(math.pi / 2 + i * 2 * math.pi / 3),
+            bend * ring * math.sin(math.pi / 2 + i * 2 * math.pi / 3),
+          ],
+      ];
+    } else {
+      start = [
+        [-1, 0, 0],
+        [2, -1, 0],
+        [2, 1, 0],
+        [3, 0, 2],
+      ];
+    }
+    final out = <double>[];
+    void draw(List<double> c) {
+      final r = 1 / c[0].abs();
+      _circle(
+        out,
+        c[1] / c[0],
+        c[2] / c[0],
+        r,
+        (10 + 110 * math.sqrt(r)).round(),
+      );
+    }
+
+    void fill(List<List<double>> q, int skip, int d) {
+      if (d == 0) return;
+      for (var i = 0; i < 4; i++) {
+        if (i == skip) continue;
+        final n = List<double>.generate(3, (k) {
+          var sum = 0.0;
+          for (var j = 0; j < 4; j++) {
+            if (j != i) sum += q[j][k];
+          }
+          return 2 * sum - q[i][k];
+        });
+        if (1 / n[0].abs() < minRadius) continue;
+        draw(n);
+        final next = [for (final c in q) c];
+        next[i] = n;
+        fill(next, i, d - 1);
+      }
+    }
+
+    for (final c in start) {
+      draw(c);
+    }
+    fill(start, -1, depth);
+    return LineSet._measured(Float32List.fromList(out));
+  }
+
+  /// Ford circles: for every fraction `p/q` in lowest terms between 0 and 1
+  /// with `q <= maxDenominator`, a circle of radius `1 / (2 q^2)` that rests
+  /// on the line at `p/q`. No two circles overlap, and two touch exactly when
+  /// their fractions are neighbours in a Farey sequence.
+  ///
+  /// [maxDenominator] is from 2 to 150. The baseline is drawn when
+  /// [baseline] is `true`.
+  factory LineSet.fordCircles({int maxDenominator = 40, bool baseline = true}) {
+    if (maxDenominator < 2 || maxDenominator > 150) {
+      throw ArgumentError.value(
+        maxDenominator,
+        'maxDenominator',
+        'Must be in 2..150',
+      );
+    }
+    final out = <double>[];
+    for (var q = 1; q <= maxDenominator; q++) {
+      final r = 1 / (2 * q * q);
+      for (var p = 0; p <= q; p++) {
+        if (_gcd(p, q) != 1) continue;
+        _circle(out, p / q, r, r, (8 + 56 * math.sqrt(2 * r)).round());
+      }
+    }
+    if (baseline) out.addAll([0, 0, 1, 0]);
+    return LineSet._measured(Float32List.fromList(out));
+  }
+
+  /// The Farey diagram: for every pair of fractions that are neighbours in a
+  /// Farey sequence of order [order], a half circle over the line between
+  /// them. The arcs never cross, and they tile the hyperbolic plane with
+  /// triangles. This is the pair of Ford circles seen as a graph.
+  ///
+  /// [order] is from 1 to 80.
+  factory LineSet.fareyDiagram({int order = 12}) {
+    if (order < 1 || order > 80) {
+      throw ArgumentError.value(order, 'order', 'Must be in 1..80');
+    }
+    final out = <double>[];
+    void arc(int a, int b, int c, int d) {
+      final x1 = a / b, x2 = c / d;
+      final r = (x2 - x1) / 2;
+      _circle(
+        out,
+        x1 + r,
+        0,
+        r,
+        (8 + 56 * math.sqrt(2 * r)).round(),
+        sweep: math.pi,
+      );
+    }
+
+    void edge(int a, int b, int c, int d) {
+      arc(a, b, c, d);
+      if (b + d > order) return;
+      edge(a, b, a + c, b + d);
+      edge(a + c, b + d, c, d);
+    }
+
+    edge(0, 1, 1, 1);
+    return LineSet._measured(Float32List.fromList(out));
+  }
+
+  /// Appends a circle (or the upper arc of [sweep] radians) as segments.
+  static void _circle(
+    List<double> out,
+    double cx,
+    double cy,
+    double r,
+    int n, {
+    double sweep = 2 * math.pi,
+  }) {
+    final steps = n < 6 ? 6 : n;
+    var px = cx + r, py = cy;
+    for (var i = 1; i <= steps; i++) {
+      final t = sweep * i / steps;
+      final x = cx + r * math.cos(t), y = cy + r * math.sin(t);
+      out.addAll([px, py, x, y]);
+      px = x;
+      py = y;
+    }
+  }
+
   factory LineSet._measured(Float32List s) {
     if (s.isEmpty) return LineSet(s, Rect.zero);
     var minX = s[0], maxX = s[0], minY = s[1], maxY = s[1];

@@ -80,6 +80,41 @@ class LSystem {
     angle: 90,
   );
 
+  /// Koch anti-snowflake: the snowflake with its bumps pointing inward.
+  static const kochAntiSnowflake = LSystem(
+    axiom: 'F--F--F',
+    rules: {'F': 'F+F--F+F'},
+    angle: 60,
+  );
+
+  /// Quadratic Koch island, a closed curve with square bumps and dents.
+  static const quadraticKochIsland = LSystem(
+    axiom: 'F+F+F+F',
+    rules: {'F': 'F-F+F+FF-F-F+F'},
+    angle: 90,
+  );
+
+  /// Terdragon curve, a dragon made of 120 degree turns.
+  static const terdragon = LSystem(
+    axiom: 'F',
+    rules: {'F': 'F+F-F'},
+    angle: 120,
+  );
+
+  /// Moore curve, the closed loop form of the Hilbert curve.
+  static const moore = LSystem(
+    axiom: 'LFL+F+LFL',
+    rules: {'L': '-RF+LFL+FR-', 'R': '+LF-RFR-FL+'},
+    angle: 90,
+  );
+
+  /// Sierpinski square curve, a closed space filling curve.
+  static const sierpinskiCurve = LSystem(
+    axiom: 'F+XF+F+XF',
+    rules: {'X': 'XF-F+F-XF+F+XF-F+F-X'},
+    angle: 90,
+  );
+
   /// Levy C curve.
   static const levyC = LSystem(axiom: 'F', rules: {'F': '+F--F+'}, angle: 45);
 
