@@ -1,7 +1,9 @@
+import 'package:flutter_motion_gate/flutter_motion_gate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../graphics/index.dart';
 import '../utils/index.dart';
+import '../utils/motion_aware_state.dart';
 
 /// Inspired by [Rainbow Slinky toy](https://en.wikipedia.org/wiki/Slinky)
 class SlinkyLoadingIndicator extends StatefulWidget {
@@ -41,6 +43,9 @@ class SlinkyLoadingIndicator extends StatefulWidget {
   ///
   ///  [curve], [duration] : to custom the animation.
   ///
+  ///  The animation stops while a surrounding [MotionGate] is closed, and it
+  ///  stops when the system asks for reduced motion if there is no gate.
+  ///
   ///  [circleCount], [circleRadius], [spiralRadius], [startAngle], [deltaAlpha], [deltaSpiralRadius] : to draw a Spiral, see [TurtleGraphicsCollection.drawSpiralByRadius]. Try yourself changing these fields to create a new effect.
   const SlinkyLoadingIndicator({
     super.key,
@@ -61,35 +66,55 @@ class SlinkyLoadingIndicator extends StatefulWidget {
 }
 
 class _SlinkyLoadingIndicatorState extends State<SlinkyLoadingIndicator>
-    with SingleTickerProviderStateMixin {
-  late List<Color> _colors;
+    with
+        SingleTickerProviderStateMixin,
+        MotionGateAwareState<SlinkyLoadingIndicator>,
+        MotionAwareState<SlinkyLoadingIndicator> {
+  late List<Paint> _paints;
   late AnimationController _controller;
   late CurveTween _curveTween;
+  late TurtleGraphicsPainter _painter;
 
   @override
   void initState() {
-    _controller = AnimationController(vsync: this, duration: widget.duration);
-    _controller.addListener(() {
-      setState(() {});
-    });
-    _init();
     super.initState();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+    _painter = TurtleGraphicsPainter(onDrawing: _drawing, repaint: _controller);
+    _init();
   }
 
   void _init() {
-    _colors = RomanticColor.rainbowColorList(
-      widget.colorCount,
-      widget.colorAlphaValue,
-    );
+    _paints = [
+      for (final color in RomanticColor.rainbowColorList(
+        widget.colorCount,
+        widget.colorAlphaValue,
+      ))
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+    ];
     _curveTween = CurveTween(curve: widget.curve);
     _controller.duration = widget.duration;
-    _controller.repeat(reverse: true);
+    onMotionAllowedChanged();
+  }
+
+  @override
+  void onMotionAllowedChanged() {
+    if (motionAllowed) {
+      if (!_controller.isAnimating) _controller.repeat(reverse: true);
+    } else {
+      _controller.stop();
+      // Keep a visible frame: the curve starts at zero, where nothing moves.
+      if (_controller.value == 0) _controller.value = 0.5;
+    }
   }
 
   @override
   void didUpdateWidget(SlinkyLoadingIndicator oldWidget) {
-    _init();
     super.didUpdateWidget(oldWidget);
+    _controller.stop();
+    _init();
   }
 
   @override
@@ -100,17 +125,20 @@ class _SlinkyLoadingIndicatorState extends State<SlinkyLoadingIndicator>
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.fromRadius(widget.circleRadius + widget.spiralRadius),
-      painter: TurtleGraphicsPainter(onDrawing: _drawing),
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: Size.fromRadius(widget.circleRadius + widget.spiralRadius),
+        painter: _painter,
+      ),
     );
   }
 
   void _drawing(TurtleGraphicsPainter painter, Canvas canvas, Size size) {
     painter.moveToPoint(size.center(Offset.zero));
-    painter.turnRight(widget.startAngle);
+    painter.setAngle(widget.startAngle);
     final acv = _curveTween.transform(_controller.value);
-    int i = 0;
+    final height = (1 + acv) * widget.circleRadius;
+    var i = 0;
     painter.drawSpiralByRadius(
       radius: widget.spiralRadius,
       alpha: acv * 360 / widget.circleCount,
@@ -122,16 +150,11 @@ class _SlinkyLoadingIndicatorState extends State<SlinkyLoadingIndicator>
           Rect.fromCenter(
             center: painter.currentPoint,
             width: widget.circleRadius * 2,
-            height:
-                Tween<double>(begin: 1, end: 2).transform(acv) *
-                widget.circleRadius,
+            height: height,
           ),
-          Paint()
-            ..color = _colors[i++]
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2,
+          _paints[i++],
         );
-        if (i >= _colors.length) {
+        if (i >= _paints.length) {
           i = 0;
         }
       },
