@@ -1,3 +1,10 @@
+## [3.3.0] - 14/12/2026
+
+* Add `LSystem`: a general Lindenmayer system with brackets, move symbols and an expansion limit, plus presets for Koch, Koch snowflake, Lévy C, Dragon, Sierpiński triangle, Sierpiński arrowhead, Gosper, Hilbert, Peano and a fractal plant.
+* Add `FractalCurve` and `FractalCurvePainter`: draw an `LSystem` fitted to its box with one draw call, with an optional rainbow gradient and a draw-in animation that stops with `MotionGate`.
+* Add tests for the L-system geometry and the widget.
+* Example: a curve gallery with a preset picker and an iteration slider.
+
 ## [3.2.0] - 14/12/2026
 
 * Add support for `flutter_motion_gate`: `FractalOrb`, `ChakraLoadingIndicator` and `SlinkyLoadingIndicator` stop while a surrounding `MotionGate` is closed (app in the background, reduced motion or a manual switch) to save battery. Without a gate, they stop when the system asks for reduced motion.
