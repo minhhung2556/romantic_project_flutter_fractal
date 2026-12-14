@@ -1,10 +1,12 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter_fractal/flutter_fractal.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   extraFractalTests();
+  variantFractalTests();
   group('Ifs', () {
     test('the fern stays inside its known bounds', () {
       final b = Ifs.fern.generate(points: 20000).bounds;
@@ -243,6 +245,119 @@ void extraFractalTests() {
         expect(colored, greaterThan(0), reason: '$type has no colored pixel');
         expect(dark, greaterThan(0), reason: '$type has no black pixel');
       }
+    });
+  });
+}
+
+void variantFractalTests() {
+  group('Circle packings and variants', () {
+    test('the Apollonian gasket stays inside the outer circle', () {
+      for (final symmetric in [false, true]) {
+        final set = LineSet.apollonianGasket(depth: 4, symmetric: symmetric);
+        final s = set.segments;
+        for (var i = 0; i < s.length; i += 2) {
+          expect(s[i] * s[i] + s[i + 1] * s[i + 1], lessThan(1.0001));
+        }
+        expect(set.bounds.left, closeTo(-1, 1e-3));
+        expect(set.bounds.right, closeTo(1, 1e-3));
+      }
+      expect(
+        LineSet.apollonianGasket(depth: 5).length,
+        greaterThan(LineSet.apollonianGasket(depth: 3).length),
+      );
+      expect(
+        LineSet.apollonianGasket(symmetric: true).segments,
+        isNot(LineSet.apollonianGasket().segments),
+      );
+      expect(() => LineSet.apollonianGasket(depth: 0), throwsArgumentError);
+      expect(() => LineSet.apollonianGasket(depth: 8), throwsArgumentError);
+      expect(() => LineSet.apollonianGasket(minRadius: 0), throwsArgumentError);
+    });
+
+    test('the deepest gasket fits the segment limit', () {
+      expect(
+        LineSet.apollonianGasket(depth: 7, minRadius: 0.001).length,
+        lessThanOrEqualTo(LineSet.maxSegments),
+      );
+    });
+
+    test('Ford circles rest on the line and stay inside their bounds', () {
+      final set = LineSet.fordCircles(maxDenominator: 20);
+      expect(set.bounds.top, closeTo(0, 1e-6));
+      expect(set.bounds.bottom, closeTo(1, 1e-3));
+      expect(set.bounds.left, closeTo(-0.5, 1e-3));
+      expect(set.bounds.right, closeTo(1.5, 1e-3));
+      expect(
+        LineSet.fordCircles(baseline: false, maxDenominator: 2).length,
+        lessThan(LineSet.fordCircles(maxDenominator: 2).length),
+      );
+      expect(() => LineSet.fordCircles(maxDenominator: 1), throwsArgumentError);
+      expect(
+        () => LineSet.fordCircles(maxDenominator: 151),
+        throwsArgumentError,
+      );
+    });
+
+    test('the Farey diagram grows with its order and stays above the line', () {
+      final a = LineSet.fareyDiagram(order: 3);
+      final b = LineSet.fareyDiagram(order: 8);
+      expect(b.length, greaterThan(a.length));
+      expect(b.bounds.left, closeTo(0, 1e-3));
+      expect(b.bounds.right, closeTo(1, 1e-3));
+      expect(b.bounds.top, greaterThanOrEqualTo(-1e-6));
+      expect(() => LineSet.fareyDiagram(order: 0), throwsArgumentError);
+    });
+  });
+
+  group('Variants of the existing fractals', () {
+    test('block variants have the expected counts', () {
+      expect(BlockSet.vicsekCross(2).length, 25);
+      expect(BlockSet.cantorDust(3).length, 64);
+    });
+
+    test('the new L-system presets expand', () {
+      for (final system in [
+        LSystem.kochAntiSnowflake,
+        LSystem.quadraticKochIsland,
+        LSystem.terdragon,
+        LSystem.moore,
+        LSystem.sierpinskiCurve,
+      ]) {
+        expect(system.build(3).segments.isNotEmpty, isTrue);
+      }
+    });
+
+    test('multicorn and magnet render colored and black pixels', () {
+      for (final type in [EscapeTimeType.multicorn, EscapeTimeType.magnet]) {
+        final f = EscapeTimeFractal(type, maxIterations: 60);
+        final (cx, cy, w) = f.defaultView;
+        final px = f.render(
+          width: 48,
+          height: 48,
+          centerX: cx,
+          centerY: cy,
+          viewWidth: w,
+        );
+        var colored = 0, dark = 0;
+        for (var i = 0; i < px.length; i += 4) {
+          if (px[i] + px[i + 1] + px[i + 2] == 0) {
+            dark++;
+          } else {
+            colored++;
+          }
+        }
+        expect(colored, greaterThan(0), reason: '$type has no colored pixels');
+        expect(dark, greaterThan(0), reason: '$type has no black pixels');
+      }
+    });
+
+    test('the Lyapunov sequence changes the picture', () {
+      Uint8List draw(String seq) => EscapeTimeFractal(
+        EscapeTimeType.lyapunov,
+        maxIterations: 60,
+        lyapunovSequence: seq,
+      ).render(width: 32, height: 32, centerX: 3, centerY: 3, viewWidth: 2);
+      expect(draw('AB'), isNot(draw('AAB')));
     });
   });
 }
