@@ -74,6 +74,44 @@ void main() {
     expect(s[511 * 4 + 3], closeTo(0.5, 1e-4));
   });
 
+  test('lemniscate spans x from -1 to 1 and cycloid is 2 tall', () {
+    final l = LineSet.lemniscate().bounds;
+    expect(l.left, closeTo(-1, 1e-3));
+    expect(l.right, closeTo(1, 1e-3));
+    final c = LineSet.cycloid(arches: 1).bounds;
+    expect(c.bottom - c.top, closeTo(2, 1e-3));
+  });
+
+  test('archimedean spiral grows outward', () {
+    final s = LineSet.archimedeanSpiral(turns: 3).segments;
+    double r(int i) => math.sqrt(s[i] * s[i] + s[i + 1] * s[i + 1]);
+    expect(r(s.length - 4), greaterThan(r(40)));
+  });
+
+  test('maurer rose has 360 segments', () {
+    expect(LineSet.maurerRose().length, 360);
+    expect(() => LineSet.maurerRose(step: 0), throwsArgumentError);
+  });
+
+  test('every new curve has finite coordinates', () {
+    final sets = [
+      LineSet.epitrochoid(),
+      LineSet.cycloid(),
+      LineSet.archimedeanSpiral(),
+      LineSet.logarithmicSpiral(),
+      LineSet.involute(),
+      LineSet.lemniscate(),
+      LineSet.butterfly(),
+      LineSet.superformula(m: 5, n1: 0.5, n2: 0.5, n3: 0.5),
+      LineSet.maurerRose(),
+      LineSet.harmonograph(),
+    ];
+    for (final set in sets) {
+      expect(set.length, greaterThan(0));
+      expect(set.segments.every((v) => v.isFinite), isTrue);
+    }
+  });
+
   testWidgets('FractalLines draws every kind of set', (tester) async {
     final sets = [
       LineSet.timesTable(),
