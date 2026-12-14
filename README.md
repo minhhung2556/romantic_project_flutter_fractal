@@ -10,6 +10,7 @@ Create Fractal Art in Flutter with Turtle Graphics and mathematics. Use it to bu
 - `TurtleGraphicsCollection`: ready-made arts as an extension of the painter: spiral, Lévy C curve, Dragon curve, Koch curve, Sierpiński triangle and two-branch L-system tree.
 - `FractalOrb`: a small animated dotted 3D orb with nine states (working, searching, solving, listening, connecting, weaving, composing, breathing, shaping), for loading and "thinking" states of AI or agent interfaces. Supports a custom color or a rainbow palette.
 - `ChakraLoadingIndicator` and `SlinkyLoadingIndicator`: animated loading indicators.
+- Battery friendly: every animated widget stops in the background and when the system asks for reduced motion, through [flutter_motion_gate](https://pub.dev/packages/flutter_motion_gate).
 - `RomanticColor`: rainbow color lists, random colors and hex helpers.
 - Math helpers: degree/radian conversion, `abs`, `factorial`.
 
@@ -29,6 +30,17 @@ const FractalOrb(
   size: 64,
   semanticLabel: 'Generating the answer',
 )
+```
+
+### Save battery with a motion gate
+
+`FractalOrb`, `ChakraLoadingIndicator` and `SlinkyLoadingIndicator` stop while a surrounding [`MotionGate`](https://pub.dev/packages/flutter_motion_gate) is closed: the app is in the background, the system asks for reduced motion, or you switch it off. Without a gate they stop when the system asks for reduced motion.
+
+```dart
+MaterialApp(
+  builder: (context, child) => MotionGate(child: child!),
+  home: const HomePage(),
+);
 ```
 
 ### Draw your own art

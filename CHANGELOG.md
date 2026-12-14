@@ -1,3 +1,14 @@
+## [3.2.0] - 14/12/2026
+
+* Add support for `flutter_motion_gate`: `FractalOrb`, `ChakraLoadingIndicator` and `SlinkyLoadingIndicator` stop while a surrounding `MotionGate` is closed (app in the background, reduced motion or a manual switch) to save battery. Without a gate, they stop when the system asks for reduced motion.
+* Behavior change: `ChakraLoadingIndicator` and `SlinkyLoadingIndicator` now show a still frame when the system asks for reduced motion.
+* Improve performance of `ChakraLoadingIndicator` and `SlinkyLoadingIndicator`: no widget rebuild per frame, a `RepaintBoundary`, reused paints, and Chakra dots drawn in one call per color.
+* `ChakraLoadingIndicator` rotation now depends on time instead of on the number of painted frames.
+* Improve performance of the `FractalOrb` connecting state by computing its network once.
+* Add the optional `repaint` parameter to `TurtleGraphicsPainter`.
+* Add widget tests for the motion gate.
+* Example: the pause button now closes a `MotionGate` around the whole page.
+
 ## [3.1.0] - 10/12/2026
 
 * Add `FractalOrb`, an animated dotted 3D orb with nine states (`FractalOrbState`), `size`, `color`, `rainbow`, `speed`, `paused` and `semanticLabel`. It shows a static frame when animations are disabled.

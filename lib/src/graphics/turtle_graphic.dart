@@ -18,7 +18,10 @@ class TurtleGraphicsPainter extends CustomPainter {
   Offset? _temporaryPoint;
 
   /// [onDrawing] draw your own art.
-  TurtleGraphicsPainter({required this.onDrawing});
+  ///
+  /// [repaint] repaints the art whenever it notifies, without rebuilding the
+  /// widget tree. Pass an animation to animate the art cheaply.
+  TurtleGraphicsPainter({required this.onDrawing, super.repaint});
 
   /// Get current angle.
   double get currentAngle => _currentAngle;

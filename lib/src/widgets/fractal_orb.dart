@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_motion_gate/flutter_motion_gate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../utils/index.dart';
+import '../utils/motion_aware_state.dart';
 
 /// The animation shown by a [FractalOrb].
 enum FractalOrbState {
@@ -43,6 +45,10 @@ enum FractalOrbState {
 /// Pick the animation with [state]. Dots are shaded by depth to look like a 3D
 /// object. By default the ink follows the theme brightness; set [color] to use
 /// your own color, or [rainbow] to color the dots with a rainbow palette.
+///
+/// The animation stops while a surrounding [MotionGate] is closed (app in the
+/// background, reduced motion or a manual switch), which saves battery. Without
+/// a gate it stops when the system asks for reduced motion.
 class FractalOrb extends StatefulWidget {
   /// The animation to show.
   final FractalOrbState state;
@@ -84,11 +90,13 @@ class FractalOrb extends StatefulWidget {
 }
 
 class _FractalOrbState extends State<FractalOrb>
-    with SingleTickerProviderStateMixin {
+    with
+        SingleTickerProviderStateMixin,
+        MotionGateAwareState<FractalOrb>,
+        MotionAwareState<FractalOrb> {
   final _phase = ValueNotifier<double>(0);
   late final Ticker _ticker;
   Duration _last = Duration.zero;
-  bool _reduceMotion = false;
 
   @override
   void initState() {
@@ -105,7 +113,7 @@ class _FractalOrbState extends State<FractalOrb>
   }
 
   void _syncTicker() {
-    final shouldRun = !widget.paused && !_reduceMotion;
+    final shouldRun = !widget.paused && motionAllowed;
     if (shouldRun && !_ticker.isActive) {
       _last = Duration.zero;
       _ticker.start();
@@ -115,11 +123,7 @@ class _FractalOrbState extends State<FractalOrb>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    _syncTicker();
-  }
+  void onMotionAllowedChanged() => _syncTicker();
 
   @override
   void didUpdateWidget(FractalOrb oldWidget) {
@@ -384,8 +388,15 @@ class FractalOrbPainter extends CustomPainter {
     });
   }
 
-  void _connecting(List<_Dot> out, List<(_Dot, _Dot)> links, double t) {
-    const n = 14;
+  static const _nodeCount = 14;
+
+  /// Node positions on a sphere and the nearest-neighbor links. They never
+  /// change, so they are computed once.
+  static final _network = _buildNetwork();
+
+  static ({List<(double, double, double)> nodes, List<(int, int)> links})
+  _buildNetwork() {
+    const n = _nodeCount;
     const golden = 2.399963;
     final raw = <(double, double, double)>[];
     for (var i = 0; i < n; i++) {
@@ -394,6 +405,28 @@ class FractalOrbPainter extends CustomPainter {
       final a = i * golden;
       raw.add((math.cos(a) * rr * 0.88, y * 0.88, math.sin(a) * rr * 0.88));
     }
+    final seen = <int>{};
+    final links = <(int, int)>[];
+    for (var i = 0; i < n; i++) {
+      final near = <(double, int)>[];
+      for (var j = 0; j < n; j++) {
+        if (j == i) continue;
+        final dx = raw[i].$1 - raw[j].$1;
+        final dy = raw[i].$2 - raw[j].$2;
+        final dz = raw[i].$3 - raw[j].$3;
+        near.add((dx * dx + dy * dy + dz * dz, j));
+      }
+      near.sort((a, b) => a.$1.compareTo(b.$1));
+      for (final (_, j) in near.take(2)) {
+        if (seen.add(math.min(i, j) * n + math.max(i, j))) links.add((i, j));
+      }
+    }
+    return (nodes: raw, links: links);
+  }
+
+  void _connecting(List<_Dot> out, List<(_Dot, _Dot)> links, double t) {
+    const n = _nodeCount;
+    final raw = _network.nodes;
     final nodes = [
       for (var i = 0; i < n; i++)
         _rot(
@@ -407,33 +440,20 @@ class FractalOrbPainter extends CustomPainter {
         ),
     ];
     out.addAll(nodes);
-    final seen = <int>{};
-    for (var i = 0; i < n; i++) {
-      final near = <(double, int)>[];
-      for (var j = 0; j < n; j++) {
-        if (j == i) continue;
-        final dx = raw[i].$1 - raw[j].$1;
-        final dy = raw[i].$2 - raw[j].$2;
-        final dz = raw[i].$3 - raw[j].$3;
-        near.add((dx * dx + dy * dy + dz * dz, j));
-      }
-      near.sort((a, b) => a.$1.compareTo(b.$1));
-      for (final (_, j) in near.take(2)) {
-        if (!seen.add(math.min(i, j) * n + math.max(i, j))) continue;
-        final a = nodes[i], b = nodes[j];
-        links.add((a, b));
-        final u = (t * 0.55 + _hash(i, j)) % 1;
-        out.add(
-          _Dot(
-            a.x + (b.x - a.x) * u,
-            a.y + (b.y - a.y) * u,
-            a.z + (b.z - a.z) * u,
-            size: 0.55,
-            boost: 0.4,
-            hue: (i + j) / (2 * n),
-          ),
-        );
-      }
+    for (final (i, j) in _network.links) {
+      final a = nodes[i], b = nodes[j];
+      links.add((a, b));
+      final u = (t * 0.55 + _hash(i, j)) % 1;
+      out.add(
+        _Dot(
+          a.x + (b.x - a.x) * u,
+          a.y + (b.y - a.y) * u,
+          a.z + (b.z - a.z) * u,
+          size: 0.55,
+          boost: 0.4,
+          hue: (i + j) / (2 * n),
+        ),
+      );
     }
   }
 

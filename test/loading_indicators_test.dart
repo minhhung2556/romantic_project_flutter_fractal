@@ -1,10 +1,14 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_fractal/flutter_fractal.dart';
+import 'package:flutter_motion_gate/flutter_motion_gate.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
   home: Scaffold(body: Center(child: child)),
 );
+
+bool get _ticking => SchedulerBinding.instance.transientCallbackCount > 0;
 
 CustomPaint _paint(WidgetTester tester, Type indicator) => tester.widget(
   find.descendant(
@@ -50,6 +54,51 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
         await tester.pumpWidget(_wrap(build(null, const Duration(seconds: 3))));
         await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byType(type), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('stops while a MotionGate is closed and resumes', (
+        tester,
+      ) async {
+        Widget app(bool enabled) => MaterialApp(
+          home: MotionGate(
+            enabled: enabled,
+            child: Scaffold(
+              body: Center(child: build(null, const Duration(seconds: 1))),
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(app(true));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(_ticking, isTrue);
+
+        await tester.pumpWidget(app(false));
+        await tester.pump();
+        expect(_ticking, isFalse);
+        expect(tester.takeException(), isNull);
+
+        await tester.pumpWidget(app(true));
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(_ticking, isTrue);
+      });
+
+      testWidgets('shows a still frame when animations are disabled', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: const MediaQueryData(disableAnimations: true),
+              child: Scaffold(
+                body: Center(child: build(null, const Duration(seconds: 1))),
+              ),
+            ),
+          ),
+        );
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(_ticking, isFalse);
         expect(find.byType(type), findsOneWidget);
         expect(tester.takeException(), isNull);
       });

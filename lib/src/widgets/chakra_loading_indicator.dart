@@ -1,7 +1,12 @@
+import 'dart:typed_data';
+import 'dart:ui' show PointMode;
+
+import 'package:flutter_motion_gate/flutter_motion_gate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../graphics/index.dart';
 import '../utils/index.dart';
+import '../utils/motion_aware_state.dart';
 
 /// Inspired by [Chakra Pixel Led light](https://www.google.com/search?q=CHAKRA%20led%20light&tbm=isch&hl=en&tbs=rimg:CdelRn7SdgbUYbIxC7nDHHOc8AEAsgIMCgIIABABOgQIABAB&rlz=1C5CHFA_enVN942VN942&sa=X&ved=0CAIQrnZqFwoTCMC7pefxkPgCFQAAAAAdAAAAABAQ&biw=1792&bih=952)
 class ChakraLoadingIndicator extends StatefulWidget {
@@ -38,6 +43,9 @@ class ChakraLoadingIndicator extends StatefulWidget {
   ///
   ///  [curve], [duration] : to custom the animation.
   ///
+  ///  The animation stops while a surrounding [MotionGate] is closed, and it
+  ///  stops when the system asks for reduced motion if there is no gate.
+  ///
   ///  [circleCount], [circleRadius], [spiralRadius], [deltaAlpha], [deltaSpiralRadius] : to draw a Spiral, see [TurtleGraphicsCollection.drawSpiralByRadius]. Try yourself changing these fields to create a new effect.
   const ChakraLoadingIndicator({
     super.key,
@@ -57,36 +65,78 @@ class ChakraLoadingIndicator extends StatefulWidget {
 }
 
 class _ChakraLoadingIndicatorState extends State<ChakraLoadingIndicator>
-    with SingleTickerProviderStateMixin {
-  var rotating = 0.0;
-  late List<Color> _colors;
+    with
+        SingleTickerProviderStateMixin,
+        MotionGateAwareState<ChakraLoadingIndicator>,
+        MotionAwareState<ChakraLoadingIndicator> {
+  /// Degrees per second of the slow rotation of the whole spiral.
+  static const _rotationSpeed = 60.0;
+
+  final _clock = Stopwatch();
+  static const _dotStep = 5.1;
+
+  late List<Paint> _paints;
+
+  /// Dots grouped by color: one draw call per color instead of one per dot.
+  late Float32List _points;
+  late List<int> _bucketStart;
+  late List<int> _bucketFill;
   late AnimationController _controller;
   late CurveTween _tween;
+  late TurtleGraphicsPainter _painter;
 
   @override
   void initState() {
-    _controller = AnimationController(vsync: this, duration: widget.duration);
-    _controller.addListener(() {
-      setState(() {});
-    });
-    _init();
     super.initState();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+    _painter = TurtleGraphicsPainter(onDrawing: _drawing, repaint: _controller);
+    _init();
   }
 
   void _init() {
-    _colors = RomanticColor.rainbowColorList(
-      widget.colorCount,
-      widget.colorAlphaValue,
-    );
+    _paints = [
+      for (final color in RomanticColor.rainbowColorList(
+        widget.colorCount,
+        widget.colorAlphaValue,
+      ))
+        Paint()
+          ..color = color
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round,
+    ];
+    final dotCount = widget.circleCount * (360 ~/ _dotStep);
+    final colors = _paints.length;
+    _points = Float32List(dotCount * 2);
+    _bucketStart = List.filled(colors, 0);
+    _bucketFill = List.filled(colors, 0);
+    var start = 0;
+    for (var b = 0; b < colors; b++) {
+      _bucketStart[b] = start;
+      start += (dotCount - b + colors - 1) ~/ colors;
+    }
     _tween = CurveTween(curve: widget.curve);
     _controller.duration = widget.duration;
-    _controller.repeat(reverse: true);
+    onMotionAllowedChanged();
+  }
+
+  @override
+  void onMotionAllowedChanged() {
+    if (motionAllowed) {
+      if (!_controller.isAnimating) _controller.repeat(reverse: true);
+      _clock.start();
+    } else {
+      _controller.stop();
+      _clock.stop();
+      // Keep a visible frame: the curve starts at zero, where nothing is drawn.
+      if (_controller.value == 0) _controller.value = 0.5;
+    }
   }
 
   @override
   void didUpdateWidget(ChakraLoadingIndicator oldWidget) {
-    _init();
     super.didUpdateWidget(oldWidget);
+    _controller.stop();
+    _init();
   }
 
   @override
@@ -99,11 +149,13 @@ class _ChakraLoadingIndicatorState extends State<ChakraLoadingIndicator>
     painter.moveToPoint(size.center(Offset.zero));
     final acv = _tween.transform(_controller.value);
     final alpha = 360.0 / widget.circleCount;
-    int i = 0;
-    painter.turnRight(rotating++);
-    if (rotating == 360) {
-      rotating = 0.0;
-    }
+    var i = 0;
+    final rotation =
+        (_clock.elapsedMicroseconds / Duration.microsecondsPerSecond) *
+        _rotationSpeed %
+        360;
+    painter.setAngle(rotation);
+    _bucketFill.fillRange(0, _bucketFill.length, 0);
     painter.drawSpiralByRadius(
       alpha: alpha,
       radius: acv * widget.spiralRadius,
@@ -111,21 +163,17 @@ class _ChakraLoadingIndicatorState extends State<ChakraLoadingIndicator>
       deltaRadius: acv * widget.deltaSpiralRadius,
       deltaAlpha: acv * widget.deltaAlpha,
       drawDot: (canvas, size) {
-        final alpha1 = 5.1;
         painter.drawSpiralByRadius(
-          alpha: alpha1,
+          alpha: _dotStep,
           radius: acv * widget.circleRadius,
-          count: 360 ~/ alpha1,
+          count: 360 ~/ _dotStep,
           deltaAlpha: 1,
           deltaRadius: -1,
           drawDot: (canvas, size) {
-            painter.drawPoint(
-              canvas,
-              Paint()..color = _colors[i++],
-              painter.currentPoint,
-              1,
-            );
-            if (i >= _colors.length) {
+            final at = (_bucketStart[i] + _bucketFill[i]++) * 2;
+            _points[at] = painter.currentPoint.dx;
+            _points[at + 1] = painter.currentPoint.dy;
+            if (++i >= _paints.length) {
               i = 0;
             }
           },
@@ -136,13 +184,27 @@ class _ChakraLoadingIndicatorState extends State<ChakraLoadingIndicator>
       canvas: canvas,
       size: size,
     );
+    for (var b = 0; b < _paints.length; b++) {
+      if (_bucketFill[b] == 0) continue;
+      canvas.drawRawPoints(
+        PointMode.points,
+        Float32List.sublistView(
+          _points,
+          _bucketStart[b] * 2,
+          (_bucketStart[b] + _bucketFill[b]) * 2,
+        ),
+        _paints[b],
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.fromRadius(widget.circleRadius + widget.spiralRadius),
-      painter: TurtleGraphicsPainter(onDrawing: _drawing),
+    return RepaintBoundary(
+      child: CustomPaint(
+        size: Size.fromRadius(widget.circleRadius + widget.spiralRadius),
+        painter: _painter,
+      ),
     );
   }
 }
