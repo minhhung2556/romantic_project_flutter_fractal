@@ -1,4 +1,5 @@
 import 'package:flutter_fractal/flutter_fractal.dart';
+import 'package:flutter_motion_gate/flutter_motion_gate.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const ExampleApp());
@@ -61,36 +62,41 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 24,
-          children: [
-            const _Label('FractalOrb'),
-            _controls(),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final state in FractalOrbState.values)
-                  _OrbCard(
-                    state: state,
-                    color: _palette[_selected].$1,
-                    rainbow: _palette[_selected].$2,
-                    speed: _speed,
-                    paused: _paused,
-                  ),
-              ],
-            ),
-            const _Label('ChakraLoadingIndicator'),
-            const Center(child: ChakraLoadingIndicator()),
-            const _Label('SlinkyLoadingIndicator'),
-            const Center(child: SlinkyLoadingIndicator()),
-            const _Label('TurtleGraphicsPainter'),
-            const Center(child: _CustomArt()),
-          ],
+      // One gate stops every animation below it: the pause button, reduced
+      // motion and the app going to the background all close it.
+      body: MotionGate(
+        enabled: !_paused,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 24,
+            children: [
+              const _Label('FractalOrb'),
+              _controls(),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final state in FractalOrbState.values)
+                    _OrbCard(
+                      state: state,
+                      color: _palette[_selected].$1,
+                      rainbow: _palette[_selected].$2,
+                      speed: _speed,
+                      paused: _paused,
+                    ),
+                ],
+              ),
+              const _Label('ChakraLoadingIndicator'),
+              const Center(child: ChakraLoadingIndicator()),
+              const _Label('SlinkyLoadingIndicator'),
+              const Center(child: SlinkyLoadingIndicator()),
+              const _Label('TurtleGraphicsPainter'),
+              const Center(child: _CustomArt()),
+            ],
+          ),
         ),
       ),
     );

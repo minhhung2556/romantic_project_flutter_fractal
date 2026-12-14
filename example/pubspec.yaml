@@ -13,6 +13,7 @@ dependencies:
 
   flutter_fractal:
     path: ../
+  flutter_motion_gate: ^1.0.0
   material_ui: ^1.12.0
 
 dev_dependencies:
