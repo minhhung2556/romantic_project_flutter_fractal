@@ -906,6 +906,16 @@ class _CircleGalleryState extends State<_CircleGallery> {
     'Pythagoras tree': 9,
     'H-tree': 10,
     'Takagi': 11,
+    'Epitrochoid': 12,
+    'Cycloid': 13,
+    'Archimedean spiral': 14,
+    'Logarithmic spiral': 15,
+    'Lemniscate': 16,
+    'Butterfly': 17,
+    'Superformula': 18,
+    'Maurer rose': 19,
+    'Involute': 20,
+    'Harmonograph': 21,
   };
 
   String _name = 'Times table (cardioid)';
@@ -925,6 +935,21 @@ class _CircleGalleryState extends State<_CircleGallery> {
       9 => LineSet.pythagorasTree(depth: _multiplier.round()),
       10 => LineSet.hTree(depth: _multiplier.round()),
       11 => LineSet.takagi(terms: _multiplier.round()),
+      12 => LineSet.epitrochoid(inner: _multiplier.round() - 2),
+      13 => LineSet.cycloid(),
+      14 => LineSet.archimedeanSpiral(turns: _multiplier / 1.5),
+      15 => LineSet.logarithmicSpiral(turns: _multiplier / 1.5),
+      16 => LineSet.lemniscate(),
+      17 => LineSet.butterfly(),
+      18 => LineSet.superformula(
+        m: _multiplier.round(),
+        n1: 0.6,
+        n2: 1.4,
+        n3: 1.4,
+      ),
+      19 => LineSet.maurerRose(n: _multiplier.round()),
+      20 => LineSet.involute(turns: _multiplier / 2),
+      21 => LineSet.harmonograph(),
       _ => LineSet.lissajous(a: _multiplier.round(), b: 2),
     };
   }
@@ -942,7 +967,7 @@ class _CircleGalleryState extends State<_CircleGallery> {
             _rebuild();
           });
         }),
-        if (![1, 2, 3].contains(_names[_name]))
+        if (![1, 2, 3, 13, 16, 17, 21].contains(_names[_name]))
           Row(
             children: [
               const SizedBox(width: 16),
